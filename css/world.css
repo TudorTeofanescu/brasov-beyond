@@ -1,0 +1,170 @@
+/* The Brasov relief. Everything lives under .world. */
+.world {
+  --w-ink: var(--ink, #0d1513);
+  --w-ink2: var(--ink-2, #15211e);
+  --w-line: var(--line, #2a3a35);
+  --w-snow: var(--snow, #f2efe8);
+  --w-mist: var(--mist, #a9b6b0);
+  --w-brass: var(--brass, #d8a548);
+  --w-display: var(--font-display, "Fraunces", "Iowan Old Style", Georgia, serif);
+  --w-body: var(--font-body, "Instrument Sans", "Helvetica Neue", Arial, sans-serif);
+  position: relative;
+  display: grid;
+  grid-template: "bar" auto "stage" clamp(580px, 86vh, 900px) "caption" auto / minmax(0, 1fr);
+  color: var(--w-snow);
+  font-family: var(--w-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.world *, .world *::before { box-sizing: border-box; }
+.world [hidden] { display: none; }
+.world p, .world ul, .world dl, .world dd, .world h3, .world h4 { margin: 0; padding: 0; }
+.world button:not(.btn) { font: inherit; color: inherit; }
+.world button { cursor: pointer; }
+.world :focus-visible { outline: 2px solid var(--w-brass); outline-offset: 2px; }
+
+/* controls above the model */
+.world__bar { grid-area: bar; display: flex; justify-content: space-between; gap: 1rem 2rem; padding: 0 clamp(1rem, 3vw, 2.5rem) 1rem; }
+.world__chips { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+.world__chips::-webkit-scrollbar { display: none; }
+.world__chip {
+  flex: none; min-height: 44px; padding: 0 1rem; background: none; border: 1px solid transparent; border-radius: 2px;
+  font-size: .9375rem; color: var(--w-mist); transition: color .3s, border-color .3s, background-color .3s;
+}
+.world .world__bar .world__chip { color: var(--w-mist); }
+.world .world__bar .world__chip:hover { color: var(--w-snow); }
+.world .world__bar .world__chip[aria-pressed="true"] { color: var(--w-brass); border-color: var(--w-brass); }
+
+/* the model */
+.world__stage {
+  grid-area: stage; position: relative; overflow: hidden; isolation: isolate;
+  background: radial-gradient(90% 70% at 55% 42%, #1d2b2b 0%, #131e1d 48%, var(--w-ink) 100%);
+}
+.world__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity .9s ease-out; }
+.world__canvas.is-held { cursor: grabbing; }
+.world__canvas:focus-visible { outline-offset: -3px; }
+.world__stage.is-ready .world__canvas { opacity: 1; }
+.world__loading { position: absolute; inset: 0; display: grid; place-content: center; font-family: var(--w-display); font-style: italic; font-size: 1.375rem; color: var(--w-mist); }
+
+.world__pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .9s ease-out .4s; }
+.world__stage.is-ready .world__pins { opacity: 1; }
+.world__pin {
+  position: absolute; left: 0; top: 0; padding: .2rem .45rem; border: 0; background: rgb(13 21 19 / .72); border-radius: 2px;
+  font-size: .8125rem; line-height: 1.3; white-space: nowrap; pointer-events: auto; will-change: transform; transition: opacity .3s, color .3s, background-color .3s;
+}
+.world .world__pin:hover, .world .world__pin.is-current { color: var(--w-brass); }
+.world__pin.is-current { background: var(--w-ink); }
+.world .world__pin.world__pin--home { background: var(--w-brass); color: var(--w-ink); font-weight: 600; font-size: .875rem; padding: .3rem .6rem; z-index: 2; }
+.world__pin.is-off { opacity: 0; pointer-events: none; visibility: hidden; }
+
+.world .world__hint {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .7rem 1.1rem; background: rgb(13 21 19 / .88);
+  font-size: 1rem; text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s; z-index: 4;
+}
+.world .world__hint.is-on { opacity: 1; }
+.world__needle {
+  position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: 1.25rem; width: 40px; height: 40px; border: 1px solid var(--w-line); border-radius: 50%;
+  display: grid; justify-content: center; align-content: start; padding-top: 5px; font-size: .75rem; line-height: 1; color: var(--w-mist); background: rgb(13 21 19 / .6);
+}
+.world__needle::before { content: ""; position: absolute; left: 50%; top: 19px; width: 1px; height: 13px; background: var(--w-brass); }
+
+/* routes: what the lines are, and what winter changes */
+.world .world__note {
+  position: absolute; z-index: 3; top: .75rem; left: clamp(1rem, 3vw, 2.5rem); max-width: min(420px, calc(100% - 2rem)); padding: .4rem .7rem;
+  background: rgb(13 21 19 / .8); font-size: .8125rem; line-height: 1.4; color: var(--w-mist);
+}
+.world__note strong { color: var(--w-snow); font-weight: 600; }
+.world:not(.world--winter):not(.world--list) .world__inwinter { display: none; }
+.world__item .world__inwinter { font-style: normal; }
+.world--winter .world__pin--bike, .world--winter .world__item[data-kind="bike"] { color: var(--w-mist); }
+.world .world__groupnote { margin: -1rem 0 1.5rem; }
+
+/* inside a box with a fixed height */
+.world--fill { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--w-ink); }
+.world--fill .world__bar { padding-top: .75rem; padding-bottom: .75rem; }
+.world .world__caption { text-wrap: pretty; }
+.world--fill .world__caption { padding-top: .6rem !important; padding-bottom: .6rem !important; }
+
+/* the list of places, over the left edge of the model */
+.world__list {
+  grid-area: stage; position: relative; align-self: end; justify-self: start; z-index: 2; list-style: none; width: 290px; max-height: 52%; overflow-y: auto; overscroll-behavior: auto;
+  margin: 0 0 1.25rem clamp(1rem, 3vw, 2.5rem) !important; background: rgb(13 21 19 / .78); border-top: 1px solid var(--w-line); scrollbar-width: thin; scrollbar-color: var(--w-line) transparent;
+}
+.world__item {
+  display: flex; width: 100%; min-height: 40px; align-items: center; justify-content: space-between; gap: .75rem; padding: .3rem .75rem; text-align: left; background: none;
+  border: 0; border-bottom: 1px solid var(--w-line); font-size: .9375rem; line-height: 1.25; transition: color .3s, background-color .3s;
+}
+.world__item small { flex: none; font-size: .8125rem; color: var(--w-mist); font-variant-numeric: tabular-nums; }
+.world .world__item:hover, .world .world__item[aria-current] { background: var(--w-ink2); color: var(--w-brass); }
+.world .world__item:focus-visible { outline-offset: -2px; }
+
+/* the card */
+.world__card {
+  position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: min(380px, 100%); background: var(--w-ink); border-left: 1px solid var(--w-line);
+  transform: translateX(24px); opacity: 0; transition: transform .7s cubic-bezier(.2, .7, .2, 1), opacity .5s;
+}
+.world__card.is-open { transform: none; opacity: 1; }
+.world__cardbody { height: 100%; overflow-y: auto; padding: 1.75rem 1.75rem 1.5rem; display: grid; align-content: start; gap: 1rem; }
+.world__close { position: absolute; z-index: 1; top: .75rem; right: .75rem; width: 44px; height: 44px; border: 0; background: none; }
+.world__close::before, .world__close::after { content: ""; position: absolute; left: 13px; top: 21px; width: 18px; height: 1.5px; background: var(--w-snow); transform: rotate(45deg); }
+.world__close::after { transform: rotate(-45deg); }
+.world__close:hover::before, .world__close:hover::after { background: var(--w-brass); }
+.world__kind, .world__label { font-size: .875rem; color: var(--w-brass); }
+.world__kind { padding-right: 3rem; }
+.world__name { font-family: var(--w-display); font-weight: 300; font-size: 2rem; line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
+.world .world__name { margin-top: -.6rem; }
+.world__name:focus { outline: none; }
+.world__blurb { color: var(--w-snow); text-wrap: pretty; }
+.world .world__notice { padding-left: .9rem; border-left: 2px solid var(--tile, #b5553a); font-size: .9375rem; color: var(--w-mist); }
+.world__notice strong { color: var(--w-snow); font-weight: 600; }
+.world__time { font-size: 1.125rem; }
+.world__time::first-letter { text-transform: uppercase; }
+.world__small { font-size: .8125rem; color: var(--w-mist); }
+.world__facts { border-top: 1px solid var(--w-line); }
+.world__facts div { display: flex; justify-content: space-between; gap: 1.25rem; padding: .5rem 0; border-bottom: 1px solid var(--w-line); font-size: .9375rem; }
+.world__facts dt { flex: none; max-width: 48%; color: var(--w-mist); }
+.world__facts dd { text-align: right; text-wrap: balance; }
+.world__ask { justify-self: start; min-height: 46px; }
+.world__source { overflow-wrap: anywhere; }
+.world__caption { grid-area: caption; padding: .8rem clamp(1rem, 3vw, 2.5rem) 0 !important; font-size: .8125rem; color: var(--w-mist); }
+
+/* phones: chips, model, a strip of places, and the card as a sheet */
+@media (max-width: 759px) {
+  .world { grid-template: "bar" auto "stage" clamp(480px, 76svh, 680px) "list" auto "caption" auto / minmax(0, 1fr); }
+  .world--fill { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .world .world__bar { display: contents; }
+  .world__chips { grid-area: bar; padding: 0 1rem .75rem; margin: 0; }
+  .world--fill .world__chips { padding-top: .75rem; }
+  .world .world__seasons { grid-area: stage; z-index: 3; align-self: start; justify-self: start; gap: 0; padding: 0; margin: .75rem 1rem; background: rgb(13 21 19 / .8); }
+  .world--open .world__seasons { visibility: hidden; }
+  .world .world__note { top: 4.25rem; left: 1rem; right: 1rem; width: fit-content; font-size: .75rem; }
+  .world--open .world__note { top: .75rem; }
+  .world--fill .world__card { height: 68%; }
+  .world .world__caption { font-size: .75rem; line-height: 1.4; }
+  .world__chip { padding: 0 .85rem; }
+  .world__list {
+    grid-area: list; display: flex; width: 100%; max-height: none; margin: 0 !important; padding: .75rem 1rem !important; gap: .5rem; overflow: auto hidden;
+    background: none; border: 0; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 1rem;
+  }
+  .world__list li { flex: none; scroll-snap-align: start; }
+  .world__item { flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem; min-height: 58px; padding: .4rem .85rem; border: 1px solid var(--w-line); border-radius: 2px; }
+  .world__item[aria-current] { border-color: var(--w-brass); }
+  .world__card { top: auto; left: 0; width: 100%; height: 58%; border-left: 0; border-top: 1px solid var(--w-brass); transform: translateY(24px); }
+  .world__cardbody { padding: 1.25rem 1rem 1.25rem; gap: .85rem; overscroll-behavior: contain; }
+  .world__name { font-size: 1.75rem; }
+  .world__needle { right: 1rem; bottom: 1rem; }
+}
+
+/* no WebGL: the places as a printed list */
+.world.world--list { overflow-y: auto; }
+.world--list { display: block; padding: 0 clamp(1rem, 3vw, 2.5rem); }
+.world__group { padding: 2rem 0; border-top: 1px solid var(--w-line); }
+.world__grouptitle { font-family: var(--w-display); font-weight: 300; font-style: italic; font-size: 1.75rem; line-height: 1.2; }
+.world .world__grouptitle { margin-bottom: 1.5rem; }
+.world__articles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 2.5rem 2rem; }
+.world__articles article { display: grid; align-content: start; gap: .9rem; }
+.world__articles .world__name { font-size: 1.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .world *, .world *::before { transition-duration: .01ms !important; transition-delay: 0s !important; }
+}

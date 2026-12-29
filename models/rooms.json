@@ -1,0 +1,1109 @@
+{
+ "version": 1,
+ "units": "metres, three.js axes (x, y up, z)",
+ "bounds": {
+  "min": [
+   -1.57,
+   -0.25,
+   -13.01
+  ],
+  "max": [
+   5.85,
+   2.64,
+   0.25
+  ]
+ },
+ "rooms": [
+  {
+   "id": "living",
+   "name": "Living room",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     5.6,
+     0
+    ],
+    [
+     5.6,
+     -3.06
+    ],
+    [
+     0.25,
+     -3.06
+    ],
+    [
+     0.25,
+     -2.86
+    ],
+    [
+     0,
+     -2.86
+    ]
+   ],
+   "center": [
+    2.9,
+    -1.75
+   ],
+   "area": 17.1,
+   "camera": {
+    "position": [
+     4.35,
+     1.45,
+     -2.78
+    ],
+    "target": [
+     1.35,
+     0.95,
+     -0.95
+    ]
+   },
+   "pano": {
+    "file": "panos/living.jpg",
+    "position": [
+     2.9,
+     1.5,
+     -1.75
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_living_armchair",
+     "min": [
+      0.24,
+      -2.75
+     ],
+     "max": [
+      1.27,
+      -1.73
+     ]
+    },
+    {
+     "node": "Furn_living_coffee_table",
+     "min": [
+      1.73,
+      -2.09
+     ],
+     "max": [
+      2.99,
+      -1.2
+     ]
+    },
+    {
+     "node": "Furn_living_dining",
+     "min": [
+      3.94,
+      -1.9
+     ],
+     "max": [
+      5.5,
+      -0.34
+     ]
+    },
+    {
+     "node": "Furn_living_media_wall",
+     "min": [
+      0.94,
+      -3.02
+     ],
+     "max": [
+      3.56,
+      -2.61
+     ]
+    },
+    {
+     "node": "Furn_living_olive_tree",
+     "min": [
+      4.92,
+      -3.03
+     ],
+     "max": [
+      5.58,
+      -2.32
+     ]
+    },
+    {
+     "node": "Furn_living_sofa",
+     "min": [
+      0.95,
+      -1.02
+     ],
+     "max": [
+      3.45,
+      -0.06
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "polygon": [
+    [
+     0,
+     -3.26
+    ],
+    [
+     3.83,
+     -3.26
+    ],
+    [
+     3.83,
+     -5.37
+    ],
+    [
+     2.01,
+     -5.37
+    ],
+    [
+     2.01,
+     -5.17
+    ],
+    [
+     1.66,
+     -5.17
+    ],
+    [
+     1.66,
+     -5.37
+    ],
+    [
+     0,
+     -5.37
+    ]
+   ],
+   "center": [
+    1.9,
+    -4.25
+   ],
+   "area": 8.0,
+   "camera": {
+    "position": [
+     3.7,
+     1.5,
+     -4.45
+    ],
+    "target": [
+     0.6,
+     1.05,
+     -4.75
+    ]
+   },
+   "pano": {
+    "file": "panos/kitchen.jpg",
+    "position": [
+     1.9,
+     1.5,
+     -4.25
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_kitchen_breakfast_bar",
+     "min": [
+      0.95,
+      -4.05
+     ],
+     "max": [
+      2.5,
+      -3.26
+     ]
+    },
+    {
+     "node": "Furn_kitchen_counter",
+     "min": [
+      2.01,
+      -5.37
+     ],
+     "max": [
+      3.83,
+      -4.75
+     ]
+    },
+    {
+     "node": "Furn_kitchen_tall_units",
+     "min": [
+      2.6,
+      -3.91
+     ],
+     "max": [
+      3.8,
+      -3.26
+     ]
+    }
+   ]
+  },
+  {
+   "id": "niche",
+   "name": "Cooking niche",
+   "polygon": [
+    [
+     0,
+     -5.37
+    ],
+    [
+     1.66,
+     -5.37
+    ],
+    [
+     1.66,
+     -6.27
+    ],
+    [
+     0,
+     -6.27
+    ]
+   ],
+   "center": [
+    0.83,
+    -4.9
+   ],
+   "area": 1.5,
+   "camera": {
+    "position": [
+     1.0,
+     1.5,
+     -3.9
+    ],
+    "target": [
+     0.85,
+     1.15,
+     -6.2
+    ]
+   },
+   "pano": {
+    "file": "panos/niche.jpg",
+    "position": [
+     0.83,
+     1.5,
+     -4.9
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_niche_cooking",
+     "min": [
+      0.0,
+      -6.27
+     ],
+     "max": [
+      1.66,
+      -5.65
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wc",
+   "name": "Guest WC",
+   "polygon": [
+    [
+     1.73,
+     -5.44
+    ],
+    [
+     3.83,
+     -5.44
+    ],
+    [
+     3.83,
+     -6.27
+    ],
+    [
+     1.73,
+     -6.27
+    ]
+   ],
+   "center": [
+    2.75,
+    -5.95
+   ],
+   "area": 1.7,
+   "camera": {
+    "position": [
+     3.75,
+     1.5,
+     -5.85
+    ],
+    "target": [
+     1.8,
+     0.95,
+     -5.8
+    ]
+   },
+   "pano": {
+    "file": "panos/wc.jpg",
+    "position": [
+     2.75,
+     1.5,
+     -5.95
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_wc_basin",
+     "min": [
+      2.45,
+      -5.75
+     ],
+     "max": [
+      3.05,
+      -5.45
+     ]
+    },
+    {
+     "node": "Furn_wc_toilet",
+     "min": [
+      1.74,
+      -6.03
+     ],
+     "max": [
+      2.28,
+      -5.68
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bed1",
+   "name": "Bedroom 1",
+   "polygon": [
+    [
+     0,
+     -6.37
+    ],
+    [
+     3.83,
+     -6.37
+    ],
+    [
+     3.83,
+     -8.95
+    ],
+    [
+     0,
+     -8.95
+    ]
+   ],
+   "center": [
+    2.95,
+    -7.4
+   ],
+   "area": 9.9,
+   "camera": {
+    "position": [
+     2.95,
+     1.5,
+     -6.55
+    ],
+    "target": [
+     1.0,
+     0.75,
+     -8.6
+    ]
+   },
+   "pano": {
+    "file": "panos/bed1.jpg",
+    "position": [
+     2.95,
+     1.5,
+     -7.4
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_bed1_bed",
+     "min": [
+      0.73,
+      -8.93
+     ],
+     "max": [
+      2.83,
+      -6.82
+     ]
+    },
+    {
+     "node": "Furn_bed1_nightstands",
+     "min": [
+      0.21,
+      -8.9
+     ],
+     "max": [
+      3.35,
+      -8.52
+     ]
+    },
+    {
+     "node": "Furn_bed1_wardrobe",
+     "min": [
+      3.19,
+      -7.46
+     ],
+     "max": [
+      3.83,
+      -6.37
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bed2",
+   "name": "Bedroom 2",
+   "polygon": [
+    [
+     0,
+     -9.09
+    ],
+    [
+     3.83,
+     -9.09
+    ],
+    [
+     3.83,
+     -10.4
+    ],
+    [
+     3.05,
+     -10.4
+    ],
+    [
+     3.05,
+     -12.76
+    ],
+    [
+     0,
+     -12.76
+    ]
+   ],
+   "center": [
+    2.75,
+    -10.05
+   ],
+   "area": 12.2,
+   "camera": {
+    "position": [
+     2.85,
+     1.5,
+     -9.85
+    ],
+    "target": [
+     0.95,
+     0.75,
+     -12.4
+    ]
+   },
+   "pano": {
+    "file": "panos/bed2.jpg",
+    "position": [
+     2.75,
+     1.5,
+     -10.05
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_bed2_bed",
+     "min": [
+      0.37,
+      -12.74
+     ],
+     "max": [
+      2.67,
+      -10.63
+     ]
+    },
+    {
+     "node": "Furn_bed2_bench",
+     "min": [
+      0.85,
+      -10.55
+     ],
+     "max": [
+      2.2,
+      -10.18
+     ]
+    },
+    {
+     "node": "Furn_bed2_nightstands",
+     "min": [
+      0.07,
+      -12.71
+     ],
+     "max": [
+      2.98,
+      -12.33
+     ]
+    },
+    {
+     "node": "Furn_bed2_wardrobe",
+     "min": [
+      0.25,
+      -9.71
+     ],
+     "max": [
+      2.65,
+      -9.09
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bath",
+   "name": "Bathroom",
+   "polygon": [
+    [
+     3.15,
+     -10.5
+    ],
+    [
+     5.6,
+     -10.5
+    ],
+    [
+     5.6,
+     -12.76
+    ],
+    [
+     4.45,
+     -12.76
+    ],
+    [
+     4.45,
+     -12.46
+    ],
+    [
+     4.1,
+     -12.46
+    ],
+    [
+     4.1,
+     -12.76
+    ],
+    [
+     3.15,
+     -12.76
+    ]
+   ],
+   "center": [
+    4.45,
+    -11.35
+   ],
+   "area": 5.4,
+   "camera": {
+    "position": [
+     4.75,
+     1.5,
+     -10.68
+    ],
+    "target": [
+     4.2,
+     1.0,
+     -12.6
+    ]
+   },
+   "pano": {
+    "file": "panos/bath.jpg",
+    "position": [
+     4.45,
+     1.5,
+     -11.35
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_bath_toilet",
+     "min": [
+      5.05,
+      -11.33
+     ],
+     "max": [
+      5.59,
+      -10.97
+     ]
+    },
+    {
+     "node": "Furn_bath_vanity",
+     "min": [
+      3.16,
+      -12.75
+     ],
+     "max": [
+      5.59,
+      -11.99
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hall",
+   "name": "Hallway",
+   "polygon": [
+    [
+     3.93,
+     -6.5
+    ],
+    [
+     5.0,
+     -6.5
+    ],
+    [
+     5.0,
+     -9.02
+    ],
+    [
+     5.6,
+     -9.02
+    ],
+    [
+     5.6,
+     -10.4
+    ],
+    [
+     3.93,
+     -10.4
+    ]
+   ],
+   "center": [
+    4.45,
+    -8.2
+   ],
+   "area": 5.0,
+   "camera": {
+    "position": [
+     4.45,
+     1.5,
+     -6.6
+    ],
+    "target": [
+     4.75,
+     1.2,
+     -10.4
+    ]
+   },
+   "pano": {
+    "file": "panos/hall.jpg",
+    "position": [
+     4.45,
+     1.5,
+     -8.2
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_hall_console",
+     "min": [
+      5.28,
+      -10.25
+     ],
+     "max": [
+      5.59,
+      -9.35
+     ]
+    },
+    {
+     "node": "Furn_hall_wardrobe",
+     "min": [
+      4.98,
+      -9.02
+     ],
+     "max": [
+      5.6,
+      -6.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "entry",
+   "name": "Entry",
+   "polygon": [
+    [
+     3.93,
+     -3.26
+    ],
+    [
+     5.6,
+     -3.26
+    ],
+    [
+     5.6,
+     -6.45
+    ],
+    [
+     3.93,
+     -6.45
+    ]
+   ],
+   "center": [
+    4.6,
+    -4.9
+   ],
+   "area": 5.3,
+   "camera": {
+    "position": [
+     4.35,
+     1.5,
+     -6.35
+    ],
+    "target": [
+     5.0,
+     1.15,
+     -3.3
+    ]
+   },
+   "pano": {
+    "file": "panos/entry.jpg",
+    "position": [
+     4.6,
+     1.5,
+     -4.9
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_entry_bench",
+     "min": [
+      5.2,
+      -6.3
+     ],
+     "max": [
+      5.6,
+      -5.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "balcony",
+   "name": "Winter balcony",
+   "polygon": [
+    [
+     -1.45,
+     0.15
+    ],
+    [
+     -0.25,
+     0.15
+    ],
+    [
+     -0.25,
+     -5.44
+    ],
+    [
+     -1.45,
+     -5.44
+    ]
+   ],
+   "center": [
+    -0.62,
+    -2.9
+   ],
+   "area": 6.7,
+   "camera": {
+    "position": [
+     -0.75,
+     1.5,
+     -0.43
+    ],
+    "target": [
+     -0.95,
+     1.05,
+     -5.2
+    ]
+   },
+   "pano": {
+    "file": "panos/balcony.jpg",
+    "position": [
+     -0.62,
+     1.5,
+     -2.9
+    ]
+   },
+   "obstacles": [
+    {
+     "node": "Furn_balcony_boiler_cabinet",
+     "min": [
+      -0.63,
+      -4.83
+     ],
+     "max": [
+      -0.26,
+      -4.27
+     ]
+    },
+    {
+     "node": "Furn_balcony_lounge",
+     "min": [
+      -1.4,
+      -2.74
+     ],
+     "max": [
+      -0.32,
+      0.14
+     ]
+    },
+    {
+     "node": "Furn_balcony_plants",
+     "min": [
+      -1.56,
+      -5.72
+     ],
+     "max": [
+      -0.76,
+      -3.03
+     ]
+    }
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "from": "entry",
+   "to": "living",
+   "position": [
+    4.65,
+    -3.16
+   ],
+   "width": 0.8
+  },
+  {
+   "from": "entry",
+   "to": "kitchen",
+   "position": [
+    3.88,
+    -4.4
+   ],
+   "width": 0.8
+  },
+  {
+   "from": "entry",
+   "to": "wc",
+   "position": [
+    3.88,
+    -5.87
+   ],
+   "width": 0.7
+  },
+  {
+   "from": "entry",
+   "to": "hall",
+   "position": [
+    4.44,
+    -6.475
+   ],
+   "width": 1.02
+  },
+  {
+   "from": "hall",
+   "to": "bed1",
+   "position": [
+    3.88,
+    -7.98
+   ],
+   "width": 0.8
+  },
+  {
+   "from": "hall",
+   "to": "bed2",
+   "position": [
+    3.88,
+    -9.7
+   ],
+   "width": 0.8
+  },
+  {
+   "from": "hall",
+   "to": "bath",
+   "position": [
+    4.4,
+    -10.45
+   ],
+   "width": 0.7
+  },
+  {
+   "from": "kitchen",
+   "to": "niche",
+   "position": [
+    0.83,
+    -5.37
+   ],
+   "width": 1.66
+  },
+  {
+   "from": "living",
+   "to": "balcony",
+   "position": [
+    -0.125,
+    -1.095
+   ],
+   "width": 0.85
+  },
+  {
+   "from": "kitchen",
+   "to": "balcony",
+   "position": [
+    -0.125,
+    -3.76
+   ],
+   "width": 0.8
+  }
+ ],
+ "tour": [
+  {
+   "room": "entry",
+   "position": [
+    4.6,
+    1.55,
+    -5.9
+   ],
+   "target": [
+    4.7,
+    1.3,
+    -3.2
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "living",
+   "position": [
+    4.65,
+    1.5,
+    -2.7
+   ],
+   "target": [
+    1.5,
+    1.0,
+    -0.9
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "living",
+   "position": [
+    0.6,
+    1.5,
+    -2.7
+   ],
+   "target": [
+    4.8,
+    0.9,
+    -0.9
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "balcony",
+   "position": [
+    -0.6,
+    1.5,
+    -1.1
+   ],
+   "target": [
+    -1.6,
+    1.2,
+    -3.6
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "kitchen",
+   "position": [
+    0.5,
+    1.5,
+    -3.9
+   ],
+   "target": [
+    3.2,
+    1.1,
+    -4.9
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "niche",
+   "position": [
+    1.0,
+    1.5,
+    -4.3
+   ],
+   "target": [
+    0.85,
+    1.1,
+    -6.2
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "wc",
+   "position": [
+    3.7,
+    1.5,
+    -5.9
+   ],
+   "target": [
+    1.8,
+    0.9,
+    -5.8
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "hall",
+   "position": [
+    4.4,
+    1.5,
+    -6.7
+   ],
+   "target": [
+    4.6,
+    1.2,
+    -10.3
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "bed1",
+   "position": [
+    3.1,
+    1.5,
+    -7.3
+   ],
+   "target": [
+    1.2,
+    0.8,
+    -8.8
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "bed2",
+   "position": [
+    3.4,
+    1.5,
+    -9.75
+   ],
+   "target": [
+    1.1,
+    0.8,
+    -12.3
+   ],
+   "seconds": 4
+  },
+  {
+   "room": "bath",
+   "position": [
+    4.5,
+    1.5,
+    -10.75
+   ],
+   "target": [
+    4.25,
+    1.0,
+    -12.6
+   ],
+   "seconds": 4
+  }
+ ]
+}
