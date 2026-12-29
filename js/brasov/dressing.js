@@ -4,18 +4,32 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  project, groundY, metresAt, slopeAt, forestAt, noise, rng, inside, inCity, smooth, OLD_TOWN, PISTES, EX,
+  project, groundY, metresAt, slopeAt, forestAt, noise, rng, inside, inCity, inTown, smooth, OLD_TOWN, PISTES, EX,
 } from './relief.js';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
 const at = (lat, lon) => { const [x, z] = project(lat, lon); return new THREE.Vector3(x, groundY(x, z), z); };
 
-/** Lets snow settle on upward faces, and lights windows in the evening. */
-function dress(mat, uniforms, { snow = 0.75, windows = false } = {}) {
+/** Dissolves one version of the city into the other: 1 appears as the camera comes near, -1 leaves. */
+export const FADE = (way) => (way ? `{ float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (${way > 0 ? 'dth >= uDetail' : 'dth < uDetail'}) discard; }` : '');
+
+/** Lets snow settle on upward faces, lights windows in the evening, and fades by distance. */
+export function dress(mat, uniforms, { snow = 0.75, windows = false, fade = 0, real = false, leaf = false, shrink = false } = {}) {
+  mat.customProgramCacheKey = () => `c11-${snow}-${windows}-${fade}-${real}-${leaf}-${shrink}`;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
-    if (windows) {
+    if (fade) s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE(fade)}`);
+    if (shrink) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uAir;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= mix(1., .5, uAir);'); // large trees read well from afar, not from a glider
+    if (leaf) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(.40, .62, .22), vec3(1.05, .88, .72), uSnow);'); // green in summer, bare twigs in winter
+    if (windows && real) { // houses of true size: as many windows as the wall has room for
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aWin; attribute float aSide; varying vec2 vWin; varying float vSeed;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vSeed = fract(instanceMatrix[3].x * 17.31 + instanceMatrix[3].z * 9.7);
+          float wide = length(instanceMatrix[aSide > .5 ? 2 : 0].xyz), tall = length(instanceMatrix[1].xyz);
+          vWin = aWin.x < 0. ? vec2(-1.) : aWin * vec2(max(1., floor(wide / .0042)), max(1., floor(tall / .0048 + .3)));`);
+    } else if (windows) {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 aWin; varying vec2 vWin; varying float vSeed;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -25,15 +39,18 @@ function dress(mat, uniforms, { snow = 0.75, windows = false } = {}) {
           #endif`);
     }
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uSnow, uEve;${windows ? 'varying vec2 vWin; varying float vSeed;' : ''}`)
+      .replace('#include <common>', `#include <common>\nuniform float uSnow, uEve, uDetail;${windows ? 'varying vec2 vWin; varying float vSeed;' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float upness = inverseTransformDirection(normal, viewMatrix).y;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.85,.90), uSnow * ${snow.toFixed(2)} * smoothstep(.12, .75, upness));`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.85,.90), uSnow * ${snow.toFixed(2)} * smoothstep(.12, .75, upness));
+        ${real && windows ? `if (vWin.x >= 0.) { vec2 w = fract(vWin); float px = max(fwidth(vWin.x), fwidth(vWin.y));
+          float pane = step(.3, w.x) * step(w.x, .7) * step(.3, w.y) * step(w.y, .76);
+          diffuseColor.rgb *= 1. - .55 * mix(pane, .18, smoothstep(.2, .7, px)); }` : ''}`)
       .replace('#include <emissivemap_fragment>', windows ? `#include <emissivemap_fragment>
         if (vWin.x >= 0.) {
           vec2 w = fract(vWin), id = floor(vWin);
           float r = fract(sin(dot(id + floor(vSeed * 91.), vec2(12.98, 78.23))) * 43758.5);
-          float lit = step(.52, r) * step(.26, w.x) * step(w.x, .74) * step(.3, w.y) * step(w.y, .78);
+          float lit = step(${real ? '.62' : '.52'}, r) * step(.26, w.x) * step(w.x, .74) * step(.3, w.y) * step(w.y, .78);
           float aa = smoothstep(.25, .8, max(fwidth(vWin.x), fwidth(vWin.y)));
           totalEmissiveRadiance += vec3(1., .62, .24) * uEve * mix(lit * 1.5, .16, aa);
         }` : '#include <emissivemap_fragment>');
@@ -69,7 +86,25 @@ function building(cols, floors, deep, roof) {
   return g;
 }
 
-function instanced(geo, mat, items) {
+// Simple painted solids for the landmarks.
+export const stone = [0.46, 0.44, 0.41], dark = [0.24, 0.23, 0.22], white = [0.82, 0.79, 0.72], tile = [0.5, 0.2, 0.13], slate = [0.2, 0.22, 0.24];
+export const paint = (geo, c) => {
+  const n = geo.attributes.position.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) col.set(c, i * 3);
+  geo = geo.index ? geo.toNonIndexed() : geo;
+  geo.setAttribute('color', new THREE.BufferAttribute(col.length === geo.attributes.position.count * 3 ? col : new Float32Array(geo.attributes.position.count * 3).map((_, i) => c[i % 3]), 3));
+  geo.deleteAttribute('uv');
+  return geo;
+};
+export const box = (w, h, d, x, y, z, c) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), c);
+export const cone = (r, h, x, y, z, c, seg = 4) => paint(new THREE.ConeGeometry(r, h, seg).rotateY(Math.PI / 4).translate(x, y + h / 2, z), c);
+export const drum = (r, h, x, y, z, c) => paint(new THREE.CylinderGeometry(r, r * 1.05, h, 10).translate(x, y + h / 2, z), c);
+export const gable = (w, h, d, x, y, z, c) => {
+  const s = new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(0, h)]);
+  return paint(new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(Math.PI / 2).translate(x, y, z), c);
+};
+
+export function instanced(geo, mat, items) {
   const mesh = new THREE.InstancedMesh(geo, mat, items.length);
   items.forEach((it, i) => {
     Q.setFromAxisAngle(UP, it.r || 0);
@@ -91,6 +126,8 @@ const TOWNS = [
 
 export function buildDressing({ low, uniforms }) {
   const g = new THREE.Group(), R = rng(11);
+  const sketch = new THREE.Group(); // the city as seen from far away; js/brasov/city.js replaces it up close
+  g.add(sketch);
   const animated = [];
   const lights = [];
 
@@ -118,16 +155,18 @@ export function buildDressing({ low, uniforms }) {
       }
     }
     const cone = new THREE.ConeGeometry(1, 1, 6, 1, true); cone.translate(0, 0.5, 0);
-    const mesh = instanced(cone, dress(new THREE.MeshLambertMaterial(), uniforms, { snow: 0.62 }), trees);
-    mesh.receiveShadow = false;
-    g.add(mesh);
+    for (const near of [false, true]) { // those over the city give way to trees of true size
+      const mesh = instanced(cone, dress(new THREE.MeshLambertMaterial(), uniforms, { snow: 0.62, fade: near ? -1 : 0, shrink: !near }), trees.filter((t) => inTown(t.x, t.z) === near));
+      mesh.receiveShadow = false;
+      (near ? sketch : g).add(mesh);
+    }
   }
 
   // --- the city
   const houses = [], slabs = [];
   const HOME = project(45.63656, 25.61008);
   const plaster = () => { const p = [[.80, .70, .54], [.78, .74, .66], [.70, .60, .48], [.76, .66, .60], [.66, .68, .62]][(R() * 5) | 0]; const t = 0.8 + R() * 0.25; return p.map((v) => v * t); };
-  const SQUARE = project(45.6422, 25.5888), CHURCH = project(45.6410, 25.5878);
+  const SQUARE = project(45.6421, 25.5890), CHURCH = project(45.64101, 25.58821);
   const grid = (ang, stepA, stepB, r, cb, cx = 0, cz = 0) => {
     const ca = Math.cos(ang), sa = Math.sin(ang);
     for (let a = -r; a <= r; a += stepA) for (let b = -r; b <= r; b += stepB) cb(cx + a * ca - b * sa, cz + a * sa + b * ca);
@@ -180,45 +219,34 @@ export function buildDressing({ low, uniforms }) {
     }
   }
   const bmat = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), uniforms, { windows: true, snow: 0.3 });
-  g.add(instanced(building(3, 2, 2, 0.95), bmat, houses), instanced(building(9, 6, 3, 0), bmat, slabs));
+  const fmat = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), uniforms, { windows: true, snow: 0.3, fade: -1 });
+  for (const [geo, all] of [[building(3, 2, 2, 0.95), houses], [building(9, 6, 3, 0), slabs]]) {
+    g.add(instanced(geo, bmat, all.filter((b) => !inTown(b.x, b.z))));
+    sketch.add(instanced(geo.clone(), fmat, all.filter((b) => inTown(b.x, b.z))));
+  }
 
   // --- landmarks, a little larger than life so that they can be found
-  const stone = [0.46, 0.44, 0.41], dark = [0.24, 0.23, 0.22], white = [0.82, 0.79, 0.72], tile = [0.5, 0.2, 0.13], slate = [0.2, 0.22, 0.24];
-  const paint = (geo, c) => {
-    const n = geo.attributes.position.count, col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) col.set(c, i * 3);
-    geo = geo.index ? geo.toNonIndexed() : geo;
-    geo.setAttribute('color', new THREE.BufferAttribute(col.length === geo.attributes.position.count * 3 ? col : new Float32Array(geo.attributes.position.count * 3).map((_, i) => c[i % 3]), 3));
-    geo.deleteAttribute('uv');
-    return geo;
-  };
-  const box = (w, h, d, x, y, z, c) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), c);
-  const cone = (r, h, x, y, z, c, seg = 4) => paint(new THREE.ConeGeometry(r, h, seg).rotateY(Math.PI / 4).translate(x, y + h / 2, z), c);
-  const drum = (r, h, x, y, z, c) => paint(new THREE.CylinderGeometry(r, r * 1.05, h, 10).translate(x, y + h / 2, z), c);
-  const gable = (w, h, d, x, y, z, c) => {
-    const s = new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(0, h)]);
-    return paint(new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(Math.PI / 2).translate(x, y, z), c);
-  };
   const place = (lat, lon, rot, scale, parts) => {
     const geo = mergeGeometries(parts.map((p) => { p.computeVertexNormals(); return p; }));
-    const mesh = new THREE.Mesh(geo, lmat), p = at(lat, lon);
+    const p = at(lat, lon), town = inTown(p.x, p.z), mesh = new THREE.Mesh(geo, town ? fadeMat : lmat);
     mesh.position.copy(p); mesh.rotation.y = rot; mesh.scale.setScalar(scale);
     mesh.castShadow = mesh.receiveShadow = true;
-    g.add(mesh);
+    (town ? sketch : g).add(mesh);
     lights.push([p.x + 0.03, 0.03, p.z + 0.04, 1.6]);
     return mesh;
   };
   const lmat = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x2a1a08 }), uniforms, { snow: 0.5 });
+  const fadeMat = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x2a1a08 }), uniforms, { snow: 0.5, fade: -1 });
   // Black Church
-  place(45.6410, 25.5878, 0.1, 1, [box(.1, .045, .042, 0, -.01, 0, dark), gable(.1, .046, .05, 0, .034, 0, tile), box(.022, .1, .022, -.052, -.01, 0, dark), cone(.017, .03, -.052, .09, 0, tile)]);
+  place(45.64101, 25.58821, 0.31, 1, [box(.1, .045, .042, 0, -.01, 0, dark), gable(.1, .046, .05, 0, .034, 0, tile), box(.022, .1, .022, -.052, -.01, 0, dark), cone(.017, .03, -.052, .09, 0, tile)]);
   // Council house
-  place(45.6422, 25.5888, 0.5, 1, [box(.036, .03, .026, 0, -.01, 0, white), gable(.036, .02, .03, 0, .02, 0, tile), box(.012, .068, .012, .018, -.01, 0, white), cone(.011, .026, .018, .058, 0, tile)]);
+  place(45.64237, 25.58893, 0.5, 1, [box(.036, .03, .026, 0, -.01, 0, white), gable(.036, .02, .03, 0, .02, 0, tile), box(.012, .068, .012, .018, -.01, 0, white), cone(.011, .026, .018, .058, 0, tile)]);
   // White Tower, Black Tower, Weavers' Bastion
-  place(45.6437, 25.5862, 0, 1, [drum(.016, .06, 0, -.02, 0, white), cone(.019, .014, 0, .04, 0, tile, 10)]);
-  place(45.6421, 25.5846, 0.4, 1, [box(.022, .066, .022, 0, -.02, 0, dark), cone(.019, .02, 0, .046, 0, slate)]);
-  place(45.6372, 25.5880, 0.5, 1, [drum(.03, .034, 0, -.015, 0, white), cone(.034, .016, 0, .019, 0, tile, 10)]);
+  place(45.64287, 25.58648, 0, 1, [drum(.016, .06, 0, -.02, 0, white), cone(.019, .014, 0, .04, 0, tile, 10)]);
+  place(45.64128, 25.58564, 0.4, 1, [box(.022, .066, .022, 0, -.02, 0, dark), cone(.019, .02, 0, .046, 0, slate)]);
+  place(45.63689, 25.58894, 0.5, 1, [drum(.03, .034, 0, -.015, 0, white), cone(.034, .016, 0, .019, 0, tile, 10)]);
   // St Nicholas in Schei
-  place(45.6358, 25.5812, 0.3, 1, [box(.045, .034, .022, 0, -.01, 0, white), gable(.045, .018, .026, 0, .024, 0, slate), box(.012, .065, .012, -.026, -.01, 0, white), cone(.01, .034, -.026, .055, 0, slate)]);
+  place(45.63567, 25.58161, 0.23, 1, [box(.045, .034, .022, 0, -.01, 0, white), gable(.045, .018, .026, 0, .024, 0, slate), box(.012, .065, .012, -.026, -.01, 0, white), cone(.01, .034, -.026, .055, 0, slate)]);
   // Bran, Rasnov, Peles: castles, several times life size
   place(45.515, 25.36722, 0.6, 3.4, [cone(.07, .05, 0, -.03, 0, [0.3, 0.3, 0.28], 7), box(.06, .05, .034, 0, 0, 0, white), gable(.06, .022, .038, 0, .05, 0, tile), box(.018, .09, .018, -.03, 0, .012, white), cone(.015, .03, -.03, .09, .012, tile), drum(.01, .076, .028, 0, .016, white), cone(.013, .026, .028, .076, .016, tile, 10)]);
   place(45.59056, 25.46889, 0.2, 3.4, [box(.12, .03, .006, 0, -.01, .03, stone), box(.12, .03, .006, 0, -.01, -.03, stone), box(.006, .03, .06, .06, -.01, 0, stone), box(.02, .056, .02, -.06, -.01, .02, stone), cone(.017, .02, -.06, .046, .02, tile), box(.02, .05, .02, .05, -.01, -.026, stone), cone(.017, .02, .05, .04, -.026, tile), box(.05, .026, .02, 0, -.01, 0, white), gable(.05, .014, .024, 0, .016, 0, tile)]);
@@ -231,11 +259,12 @@ export function buildDressing({ low, uniforms }) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('aTown', new THREE.BufferAttribute(new Float32Array(lights.map(([x, , z]) => (inTown(x, z) ? 1 : 0))), 1));
     const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
       uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute float aSize; uniform float uPx; varying float a; void main(){
+      vertexShader: `attribute float aSize, aTown; uniform float uPx, uDetail; varying float a; void main(){
         vec4 mv = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mv;
-        float s = aSize * uPx * .055 / -mv.z; a = min(1., .35 + s * .12); gl_PointSize = clamp(s, 2.6, 26.); }`,
+        float s = aSize * uPx * .055 / -mv.z; a = min(1., .35 + s * .12) * (1. - aTown * uDetail); gl_PointSize = clamp(s, 2.6, 26.); }`,
       fragmentShader: `uniform float uEve; varying float a; void main(){
         float d = length(gl_PointCoord - .5) * 2.; float k = pow(max(0., 1. - d), 2.2);
         gl_FragColor = vec4(vec3(1., .62, .26) * k * uEve * a * .85, 1.); }`,
@@ -276,12 +305,12 @@ export function buildDressing({ low, uniforms }) {
   // --- lifts: the Tampa cable car and the gondola above Poiana
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8a548, emissive: 0xd8a548, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.3 });
   const wire = new THREE.LineBasicMaterial({ color: 0xe9c987, transparent: true, opacity: 0.85 });
-  const lift = (a, b, cabins, size, speed, sag, poles) => {
+  const lift = (a, b, cabins, size, speed, sag, poles, ends = true) => {
     a.y += 0.03; b.y += 0.03;
     const pt = (t, out) => { out.lerpVectors(a, b, t); out.y -= sag * 4 * t * (1 - t); out.y = Math.max(out.y, groundY(out.x, out.z) + 0.035); return out; };
     const pts = []; for (let i = 0; i <= 40; i++) pts.push(pt(i / 40, new THREE.Vector3()));
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire));
-    for (const p of [a, b]) { const s = new THREE.Mesh(new THREE.BoxGeometry(size * 2.6, size * 2.4, size * 2.6), brass); s.position.copy(p); g.add(s); }
+    if (ends) for (const p of [a, b]) { const s = new THREE.Mesh(new THREE.BoxGeometry(size * 2.6, size * 2.4, size * 2.6), brass); s.position.copy(p); g.add(s); }
     for (let i = 1; i <= poles; i++) {
       const p = pt(i / (poles + 1), new THREE.Vector3()), y = groundY(p.x, p.z), h = p.y - y;
       const m = new THREE.Mesh(new THREE.CylinderGeometry(size * 0.14, size * 0.2, h, 5), brass); m.position.set(p.x, y + h / 2, p.z); g.add(m);
@@ -292,7 +321,7 @@ export function buildDressing({ low, uniforms }) {
       pt(k, m.position); m.position.y -= size * 0.9;
     }));
   };
-  lift(at(45.6387, 25.5922), at(45.6358, 25.5965), 2, 0.012, 0.03, 0.01, 0);
+  lift(at(45.63895, 25.59319), at(45.6356, 25.59693), 2, 0.006, 0.03, 0.01, 0, false);
   lift(at(45.5912, 25.5543), at(45.5745, 25.5645), low ? 6 : 12, 0.013, 0.012, 0, 7);
 
   // --- the letters on Tampa
@@ -310,12 +339,12 @@ export function buildDressing({ low, uniforms }) {
   // --- home: a lit house, a column of light and a slow ring
   {
     const [x, z] = HOME, y = groundY(x, z);
-    const house = new THREE.Mesh(building(5, 4, 3, 0), dress(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xf0d9ae, emissive: 0xd8a548, emissiveIntensity: 0.55 }), uniforms, { snow: 0.3, windows: true }));
+    const house = new THREE.Mesh(building(5, 4, 3, 0), dress(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xf0d9ae, emissive: 0xd8a548, emissiveIntensity: 0.55 }), uniforms, { snow: 0.3, windows: true, fade: -1 }));
     house.position.set(x, y, z); house.scale.set(0.07, 0.056, 0.03); house.rotation.y = Math.PI / 2; house.castShadow = true;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.03, 1, 20, 1, true), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
-      vertexShader: 'varying float h; void main(){ h = position.y + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: 'uniform float uEve; varying float h; void main(){ gl_FragColor = vec4(vec3(1.,.72,.32) * pow(1. - h, 1.8) * mix(.38,.6,uEve), 1.); }',
+      vertexShader: 'uniform float uDetail; varying float h; void main(){ h = position.y + .5; vec3 p = position; p.xz *= mix(1., .32, uDetail); gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.); }',
+      fragmentShader: 'uniform float uEve, uAir; varying float h; void main(){ gl_FragColor = vec4(vec3(1.,.72,.32) * pow(1. - h, 1.8) * (1. - .7 * uAir) * mix(.38,.6,uEve), 1.); }',
     }));
     beam.position.set(x, y + 0.42, z); beam.scale.y = 0.84;
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xffc766, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
@@ -323,10 +352,10 @@ export function buildDressing({ low, uniforms }) {
     ring.position.set(x, y + 0.02, z);
     animated.push((t) => { const k = (t * 0.22) % 1; ring.scale.setScalar(0.05 + k * 0.2); ringMat.opacity = 0.7 * (1 - k); });
     const lamp = new THREE.PointLight(0xffb45a, 0.05, 0.9, 1.6); lamp.position.set(x, y + 0.12, z + 0.05);
-    g.add(house, beam, ring, lamp);
+    sketch.add(house); g.add(beam, ring, lamp);
   }
 
-  return { group: g, tick: (t) => animated.forEach((f) => f(t)) };
+  return { group: g, sketch, tick: (t) => animated.forEach((f) => f(t)) };
 }
 
 /** Falling snow in a box that travels with the camera target. */

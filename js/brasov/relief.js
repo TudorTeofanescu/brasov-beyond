@@ -3,7 +3,22 @@
 // Model units: 1 = 1 km. x east, z south, y up (heights exaggerated by EX).
 
 import * as THREE from 'three';
-import * as D from './relief-data.js';
+import * as D0 from './relief-data.js';
+
+// Over the city the baked grid (about 32 m) is halved by smooth interpolation,
+// so that streets and houses do not sit on visible facets.
+const D = { ...D0 };
+const FINE = { w: -2.9, e: 2.3, n: -1.8, s: 2.6 };
+const cubic = (a, b, c, d) => (-a + 9 * b + 9 * c - d) / 16;
+function plan(axis, lo, hi) {
+  let i0 = axis.findIndex((v) => v >= lo), i1 = axis.findIndex((v) => v >= hi);
+  if ((i1 - i0) % 2) i1++; // an even number of new lines, so that every second line still ends on the edge
+  const out = [], from = []; // from: index in the old axis; .5 marks a new line
+  axis.forEach((v, i) => { out.push(v); from.push(i); if (i >= i0 && i < i1) { out.push((v + axis[i + 1]) / 2); from.push(i + 0.5); } });
+  return { out, from };
+}
+const PX = plan(D0.xs, FINE.w, FINE.e), PZ = plan(D0.zs, FINE.n, FINE.s);
+D.xs = PX.out; D.zs = PZ.out;
 
 export const EX = 2.0;
 const BASE_M = 470;
@@ -11,13 +26,26 @@ const NX = D.xs.length, NZ = D.zs.length;
 export const BOUNDS = { w: D.xs[0], e: D.xs[NX - 1], n: D.zs[0], s: D.zs[NZ - 1] };
 
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-let H, SKY;
+let H, SKY, HOLLOW, stride = 1;
+function refine(src, curve) {
+  const ox = D0.xs.length, oz = D0.zs.length, mid = new Float32Array(NX * oz), out = new Float32Array(NX * NZ);
+  const pick = (f, n, get) => { const i = Math.floor(f); return i === f ? get(i) : curve ? cubic(get(Math.max(0, i - 1)), get(i), get(i + 1), get(Math.min(n - 1, i + 2))) : (get(i) + get(i + 1)) / 2; };
+  for (let j = 0; j < oz; j++) for (let i = 0; i < NX; i++) mid[j * NX + i] = pick(PX.from[i], ox, (k) => src[j * ox + k]);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) out[j * NX + i] = pick(PZ.from[j], oz, (k) => mid[k * NX + i]);
+  return out;
+}
 function decode() {
   if (H) return;
-  const view = new DataView(bytes(D.heights).buffer);
-  H = new Float32Array(NX * NZ);
-  for (let i = 0; i < H.length; i++) H[i] = view.getInt16(i * 2, true) / 10;
-  SKY = bytes(D.sky);
+  const view = new DataView(bytes(D.heights).buffer), raw = new Float32Array(D0.xs.length * D0.zs.length);
+  for (let i = 0; i < raw.length; i++) raw[i] = view.getInt16(i * 2, true) / 10;
+  H = refine(raw, true); SKY = refine(bytes(D.sky), false);
+  // How far a point lies below its surroundings, 0..1: valleys and gullies are shaded a little.
+  HOLLOW = new Float32Array(NX * NZ);
+  for (let j = 0, k = 0; j < NZ; j++) for (let i = 0; i < NX; i++, k++) {
+    let sum = 0;
+    for (const r of [0.14, 0.42]) sum += ((metresAt(D.xs[i] + r, D.zs[j]) + metresAt(D.xs[i] - r, D.zs[j]) + metresAt(D.xs[i], D.zs[j] + r) + metresAt(D.xs[i], D.zs[j] - r)) / 4 - H[k]) / (r * 260);
+    HOLLOW[k] = Math.min(1, Math.max(0, sum * 0.5));
+  }
 }
 
 export const project = (lat, lon) => [(lon - D.LON0) * D.KM_LON, -(lat - D.LAT0) * D.KM_LAT];
@@ -32,8 +60,15 @@ function cell(axis, v) {
 /** Ground height in metres at model position x, z. */
 export function metresAt(x, z) {
   decode();
-  const [i, u] = cell(D.xs, x), [j, v] = cell(D.zs, z), k = j * NX + i;
-  return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + NX] * (1 - u) + H[k + NX + 1] * u) * v;
+  let [i, u] = cell(D.xs, x), [j, v] = cell(D.zs, z);
+  if (stride === 2) { // the light mesh joins every second line
+    if (i & 1) { i--; } if (j & 1) { j--; }
+    u = (Math.min(Math.max(x, D.xs[0]), D.xs[NX - 1]) - D.xs[i]) / (D.xs[i + 2] - D.xs[i]); v = (Math.min(Math.max(z, D.zs[0]), D.zs[NZ - 1]) - D.zs[j]) / (D.zs[j + 2] - D.zs[j]);
+  }
+  // Exactly the triangles that are drawn (see buildTerrain), so that streets and walls sit on them.
+  const k = j * NX + i, a = H[k], b = H[k + stride], c = H[k + NX * stride], d = H[k + NX * stride + stride];
+  if (((i + j) / stride) & 1) return u + v < 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+  return v > u ? a + v * (c - a) + u * (d - c) : a + u * (b - a) + v * (d - b);
 }
 export const groundY = (x, z) => toY(metresAt(x, z));
 /** Real slope (rise over run, not exaggerated) measured over about 120 m. */
@@ -80,6 +115,10 @@ export const OLD_TOWN = poly([
   [45.6465, 25.5890], [45.6455, 25.5955], [45.6425, 25.5945], [45.6375, 25.5865], [45.6385, 25.5835], [45.6430, 25.5855],
 ]);
 
+/** The part of the city that has real streets and houses up close (js/brasov/city-data.js). */
+export const TOWN = { w: -2.85, e: 2.1, n: -1.75, s: 2.35 };
+export const inTown = (x, z) => x > TOWN.w && x < TOWN.e && z > TOWN.n && z < TOWN.s;
+
 const P = (list) => list.map(([a, o]) => new THREE.Vector2(...project(a, o)));
 export const PISTES = [
   { width: 0.085, points: P([[45.5712, 25.5660], [45.5740, 25.5590], [45.5785, 25.5535], [45.5830, 25.5490], [45.5880, 25.5475], [45.5930, 25.5515]]) },
@@ -118,16 +157,17 @@ const NOISE_GLSL = /* glsl */ `
 `;
 
 export function buildTerrain({ low, uniforms }) {
-  decode();
   const st = low ? 2 : 1;
+  stride = st;
+  decode();
   const nx = (NX - 1) / st + 1, nz = (NZ - 1) / st + 1;
-  const pos = new Float32Array(nx * nz * 3), info = new Float32Array(nx * nz * 3);
+  const pos = new Float32Array(nx * nz * 3), info = new Float32Array(nx * nz * 4);
   for (let j = 0, k = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++, k++) {
       const x = D.xs[i * st], z = D.zs[j * st], q = j * st * NX + i * st;
       pos.set([x, toY(H[q]), z], k * 3);
       const city = inCity(x, z) ? 1 - smooth(0.12, 0.2, slopeAt(x, z)) : 0;
-      info.set([city ? 0 : forestAt(x, z), city, SKY[q] / 255], k * 3);
+      info.set([city ? 0 : forestAt(x, z), city, SKY[q] / 255, HOLLOW[q]], k * 4);
     }
   }
   const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
@@ -139,7 +179,7 @@ export function buildTerrain({ low, uniforms }) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('aInfo', new THREE.BufferAttribute(info, 3));
+  geo.setAttribute('aInfo', new THREE.BufferAttribute(info, 4));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
 
@@ -147,19 +187,24 @@ export function buildTerrain({ low, uniforms }) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aInfo; varying vec3 vInfo; varying vec3 vPos; varying vec3 vUp;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aInfo; varying vec4 vInfo; varying vec3 vPos; varying vec3 vUp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvInfo = aInfo; vPos = position; vUp = normal;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vInfo; varying vec3 vPos; varying vec3 vUp;
-        uniform float uSnow, uEve; ${NOISE_GLSL}`)
+        varying vec4 vInfo; varying vec3 vPos; varying vec3 vUp;
+        uniform float uSnow, uEve, uDetail; uniform sampler2D uTown; uniform vec4 uTownBox; ${NOISE_GLSL}`)
       .replace('#include <color_fragment>', /* glsl */ `
         float metres = vPos.y * ${(1000 / EX).toFixed(1)} + ${BASE_M.toFixed(1)};
         vec3 up = normalize(vUp);
         float steep = 1. - up.y;
         float n = wfbm(vPos.xz * 2.2), fine = wfbm(vPos.xz * 16.);
         float forest = smoothstep(.32, .62, vInfo.x + (fine - .5) * .5);
-        float city = vInfo.y;
+        // near the city a drawn plan takes over: r built up, g squares, b close to a wall, a parks
+        vec2 tuv = (vPos.xz - uTownBox.xy) / uTownBox.zw;
+        float inTown = uDetail * smoothstep(0., .04, tuv.x) * smoothstep(1., .96, tuv.x) * smoothstep(0., .04, tuv.y) * smoothstep(1., .96, tuv.y);
+        vec4 town = texture2D(uTown, tuv);
+        forest = mix(forest, max(smoothstep(.2, .5, forest) * (1. - smoothstep(.12, .4, town.r)), 0.), inTown);
+        float city = mix(vInfo.y, 0., inTown);
         // patchwork fields on the plain
         vec2 fq = mat2(.84,.54,-.54,.84) * vPos.xz * vec2(1.5, 3.4);
         float field = wh(floor(fq)) ;
@@ -178,14 +223,19 @@ export function buildTerrain({ low, uniforms }) {
         vec3 woodC = mix(wood, woodW, uSnow);
         vec3 col = mix(openC, woodC, forest);
         col = mix(col, mix(vec3(.25,.235,.21), vec3(.52,.54,.56), uSnow * .8), city * .8);
+        vec3 yard = mix(mix(vec3(.17,.185,.105), vec3(.25,.245,.16), fine), vec3(.56,.60,.65), uSnow * .85);
+        vec3 paved = mix(vec3(.42,.385,.33), vec3(.60,.60,.60), uSnow * .7);
+        vec3 plan = mix(yard, paved, max(town.g, smoothstep(.35, .95, town.r) * .55));
+        plan *= 1. - .5 * town.b;
+        col = mix(col, plan, inTown * smoothstep(.06, .35, max(town.r, town.g)));
         // contour lines every 50 m, stronger every 250 m, like a drawn plan
         float cv = metres / 50., fw = fwidth(cv);
         float cl = (1. - smoothstep(.6, 1.5, abs(fract(cv - .5) - .5) / max(fw, 1e-5))) * (1. - smoothstep(.06, .22, fw));
         float bv = metres / 250., bw = fwidth(bv);
         float bl = (1. - smoothstep(.7, 1.7, abs(fract(bv - .5) - .5) / max(bw, 1e-5))) * (1. - smoothstep(.04, .16, bw));
         float onSnow = uSnow * (1. - forest);
-        col = mix(col, mix(vec3(.72,.55,.28), vec3(.22,.27,.30), onSnow), (cl * .16 + bl * .22) * (1. - city) * (1. - forest * .75));
-        float ao = mix(.42, 1.06, smoothstep(.45, 1., vInfo.z));
+        col = mix(col, mix(vec3(.72,.55,.28), vec3(.22,.27,.30), onSnow), (cl * .16 + bl * .22) * (1. - city) * (1. - inTown * .75) * (1. - forest * .75));
+        float ao = mix(.42, 1.06, smoothstep(.45, 1., vInfo.z)) * (1. - .42 * vInfo.w);
         diffuseColor.rgb = col * ao;`);
   };
   const mesh = new THREE.Mesh(geo, mat);

@@ -23,13 +23,40 @@ const inGroup = (g, p) => !g.kinds || g.ids?.includes(p.id) || (g.kinds.includes
 const KIND_LABEL = {
   home: 'The apartment', oldtown: 'Old town', market: 'Old town, winter', mountain: 'Mountain',
   ski: 'Ski', walk: 'Walk', daytrip: 'Day trip', airport: 'Arrive',
-  cabin: 'Mountain cabin', hike: 'Hiking', bike: 'Mountain biking',
+  schei: 'Șchei', racadau: 'Răcădău', cabin: 'Mountain cabin', hike: 'Hiking', bike: 'Mountain biking',
 };
 // Camera for each view. az: compass bearing the camera stands at, el: height angle, both in degrees. dist in km.
+const QUARTERS = [{ id: 'view-oldtown', label: 'Old town' }, { id: 'view-schei', label: 'Șchei' }, { id: 'view-racadau', label: 'Răcădău' }, { id: 'view-home', label: 'Home' }];
+// The guided flight, a closed loop: [lat, lon, km above the ground (exaggerated), km per second].
+const TOUR = [
+  [45.6335, 25.6190, 0.50, 0.14], [45.6360, 25.6110, 0.62, 0.11], [45.6362, 25.6030, 0.52, 0.12], [45.6375, 25.5945, 0.34, 0.12], [45.6420, 25.5915, 0.42, 0.10],
+  [45.6450, 25.5870, 0.42, 0.10], [45.6425, 25.5835, 0.34, 0.10], [45.6385, 25.5842, 0.36, 0.10], [45.6345, 25.5790, 0.36, 0.11], [45.6270, 25.5715, 0.42, 0.15],
+  [45.6150, 25.5620, 0.45, 0.22], [45.6020, 25.5590, 0.45, 0.20], [45.5940, 25.5540, 0.55, 0.17], [45.5890, 25.5660, 0.60, 0.22], [45.5990, 25.5880, 0.50, 0.28],
+  [45.6130, 25.6050, 0.50, 0.26], [45.6240, 25.6170, 0.50, 0.18],
+];
 const VIEWS = {
+  'view-oldtown': { at: [45.6415, 25.5893], az: 322, el: 34, dist: 1.7 },
+  'view-oldtownPhone': { at: [45.6413, 25.5890], az: 322, el: 42, dist: 1.6 },
+  'view-schei': { at: [45.6345, 25.5802], az: 28, el: 33, dist: 1.75 },
+  'view-scheiPhone': { at: [45.6345, 25.5802], az: 28, el: 40, dist: 1.6 },
+  'view-racadau': { at: [45.6345, 25.6085], az: 62, el: 30, dist: 2.2 },
+  'view-racadauPhone': { at: [45.6350, 25.6085], az: 62, el: 38, dist: 1.9 },
+  'view-home': { at: [45.6362, 25.6090], az: 74, el: 27, dist: 1.05 },
+  near: { az: 330, el: 34, dist: 0.7 },
+  'st-nicholas': { az: 305, el: 24, dist: 0.6 },
+  'piata-unirii': { az: 235, el: 34, dist: 0.8 },
+  'first-school': { az: 215, el: 34, dist: 0.5 },
+  'white-tower': { az: 95, el: 24, dist: 0.7 },
+  'black-tower': { az: 95, el: 24, dist: 0.7 },
+  'black-church': { az: 350, el: 28, dist: 0.7 },
+  'council-square': { az: 345, el: 30, dist: 0.75 },
+  'christmas-market': { az: 345, el: 34, dist: 0.8 },
+  'cable-car': { az: 320, el: 22, dist: 1.2 },
+  'racadau-forest': { az: 60, el: 30, dist: 1.6 },
+  'valea-cetatii': { az: 70, el: 36, dist: 1.5 },
   start: { at: [45.6150, 25.5830], az: 24, el: 15.5, dist: 13.2 },
   startPhone: { at: [45.6100, 25.5890], az: 24, el: 17, dist: 10.6 },
-  'old-town': { at: [45.6405, 25.5885], az: 10, el: 40, dist: 4.2 },
+  'old-town': { at: [45.6395, 25.5880], az: 345, el: 36, dist: 3 },
   mountains: { at: [45.565, 25.500], az: 22, el: 28, dist: 56 },
   mountainsPhone: { at: [45.565, 25.500], az: 58, el: 27, dist: 52 },
   'day-tripsPhone': { at: [45.490, 25.455], az: 34, el: 46, dist: 72 },
@@ -47,8 +74,8 @@ const VIEWS = {
   'cabin-malaiesti': { az: 25, el: 36, dist: 12 },
   'cabin-diham': { az: 30, el: 34, dist: 11 },
   'cabin-omu': { az: 30, el: 32, dist: 15 },
-  home: { az: 58, el: 15, dist: 4.4 },
-  pietonala: { az: 70, el: 40, dist: 2.6 },
+  home: { az: 74, el: 25, dist: 1.5 },
+  pietonala: { az: 80, el: 36, dist: 1.1 },
   tampa: { az: 6, el: 20, dist: 5.6 },
   serpentine: { az: 340, el: 30, dist: 3.6 },
   solomon: { az: 25, el: 34, dist: 5 },
@@ -61,12 +88,12 @@ const VIEWS = {
   rasnov: { az: 30, el: 30, dist: 4.4 },
   peles: { az: 40, el: 32, dist: 5 },
   'airport-otopeni': { az: 15, el: 38, dist: 24 },
-  oldtown: { az: 5, el: 38, dist: 2.7 },
+  oldtown: { az: 5, el: 36, dist: 2.2 },
   fallback: { az: 20, el: 34, dist: 8 },
 };
 // Which labels win when they would overlap.
 const PRIORITY = ['home', 'poiana', 'tampa', 'council-square', 'bran', 'postavaru', 'peles', 'pietonala', 'piatra-craiului', 'rasnov',
-  'black-church', 'piatra-mare', 'airport-brasov', 'christmas-market', 'solomon', 'schei', 'bastions', 'airport-otopeni', 'seven-ladders',
+  'black-church', 'piatra-mare', 'airport-brasov', 'christmas-market', 'solomon', 'schei', 'airport-otopeni', 'st-nicholas', 'white-tower', 'weavers-bastion', 'ecaterina-gate', 'cable-car', 'livada-postei', 'black-tower', 'piata-unirii', 'first-school', 'seven-ladders',
   'racadau-poiana', 'poiana-peak', 'seven-ladders-cabin', 'zarnesti-loop', 'tampa-racadau', 'bike-park', 'racadau-bike'];
 // Otopeni lies far beyond the model: its pin stands where the road leaves the southern edge.
 const PIN_AT = { 'airport-otopeni': [45.345, 25.565] };
@@ -106,7 +133,7 @@ function details(p, { heading = 'h3' } = {}) {
   if (p.walkMinutes) travel.push(`about ${minutes(p.walkMinutes)} on foot`);
   if (p.driveMinutes) travel.push(`about ${minutes(p.driveMinutes)} by car`);
   return [
-    h('p', { class: 'world__kind' }, KIND_LABEL[p.kind]),
+    h('p', { class: 'world__kind' }, p.quarter || KIND_LABEL[p.kind]),
     h(heading, { class: 'world__name', tabindex: '-1' }, p.name),
     h('p', { class: 'world__blurb' }, p.blurb),
     p.kind === 'bike' ? line('world__inwinter', 'Summer only.', 'In winter these trails lie under snow. Plan them for a summer stay.') : null,
@@ -116,7 +143,7 @@ function details(p, { heading = 'h3' } = {}) {
       h('p', { class: 'world__label' }, 'Getting there'),
       h('p', { class: 'world__time' }, travel.join(', ')),
       h('p', { class: 'world__small' }, `${p.distanceFromHomeKm} km from the apartment in a straight line. ${p.travelNote || ''}`)) : null,
-    facts,
+    facts.children.length ? facts : null,
     isRoute(p) ? h('p', { class: 'world__small' }, NOT_FOR_NAV) : null,
     h('button', { class: 'btn btn--solid world__ask', type: 'button', onclick: () => ask(p) }, p.kind === 'home' ? 'Request your stay' : 'Add to my request'),
     p.kind === 'home' ? null : h('p', { class: 'world__small world__source' }, `Source: ${new URL(p.source).hostname.replace('www.', '')}`),
@@ -173,7 +200,7 @@ function mountMap(root) {
   const seasonBtns = ['winter', 'summer'].map((s) => h('button', { type: 'button', class: 'world__chip', 'data-season': s, 'aria-pressed': String(s === season), onclick: () => setSeason(s) }, s === 'winter' ? 'Winter' : 'Summer'));
   const list = h('ul', { class: 'world__list', 'aria-label': 'Places' });
   const items = new Map(places.map((p) => {
-    const time = p.kind === 'cabin' ? metres(p.altitude) : isRoute(p) ? (p.liftServed ? 'by lift' : `${p.lengthApprox ? 'about ' : ''}${p.lengthKm} km`) : p.kind === 'home' ? 'Home' : p.walkMinutes && p.walkMinutes <= 40 ? `${p.walkMinutes} min walk` : `${minutes(p.driveMinutes)} by car`;
+    const time = p.kind === 'cabin' ? metres(p.altitude) : isRoute(p) ? (p.liftServed ? 'by lift' : `${p.lengthApprox ? 'about ' : ''}${p.lengthKm} km`) : p.kind === 'home' ? 'Home' : !p.driveMinutes && p.quarter ? p.quarter : p.walkMinutes && p.walkMinutes <= 40 ? `${p.walkMinutes} min walk` : `${minutes(p.driveMinutes)} by car`;
     const b = h('button', { type: 'button', class: 'world__item', 'data-id': p.id, 'data-kind': p.kind, onclick: (e) => select(p, e.currentTarget) },
       h('span', {}, p.name), h('small', {}, time, p.kind === 'bike' ? h('i', { class: 'world__inwinter' }, ', summer') : p.winter?.advised === false ? h('i', { class: 'world__inwinter' }, ', not in snow') : null));
     const li = h('li', {}, b); list.append(li);
@@ -184,12 +211,69 @@ function mountMap(root) {
     pins.append(b);
     return [p.id, b];
   }));
+  // --- the buttons over the model, and what shows in flight
+  const tool = (cls, label, onclick, extra = {}) => h('button', { type: 'button', class: `world__tool ${cls}`, onclick, ...extra }, label);
+  const jumps = h('div', { class: 'world__jumps', role: 'group', 'aria-label': 'Go to a neighbourhood' }, ...QUARTERS.map((q) => tool('', q.label, () => { close(false); engine?.show(q.id); }, { 'data-view': q.id })));
+  const flyBtn = tool('world__flybtn', 'Fly', () => startFlight(false));
+  const fullBtn = document.fullscreenEnabled && root.requestFullscreen ? tool('world__full', 'Full screen', toggleFull) : null;
+  const tools = h('div', { class: 'world__tools' }, flyBtn, fullBtn);
+  const speedOut = h('output', {}, '0'), highOut = h('output', {}, '0'), aboveOut = h('output', {}, '0');
+  const throttle = h('input', { type: 'range', min: '0', max: '100', value: '30', class: 'world__throttle', 'aria-label': 'Speed', oninput: (e) => engine?.throttle(e.target.value / 100) });
+  const tourBtn = still.matches ? null : tool('world__tour', 'Take me on a tour', () => { if (tourBtn.getAttribute('aria-pressed') === 'true') { engine?.fly(false); onFlight({ auto: false }); } else startFlight(true); }, { 'aria-pressed': 'false' });
+  const exitBtn = tool('world__exit', 'Exit flight', () => endFlight(true));
+  const help = h('p', { class: 'world__help' }, touch ? 'Drag to steer. Pinch or use the slider for speed. The page scrolls again after Exit flight.'
+    : 'W and S change speed, A and D turn, Q and E climb and sink. Drag to steer, Escape to leave.');
+  const hud = h('div', { class: 'world__hud', role: 'group', 'aria-label': 'Flight controls', hidden: true },
+    h('div', { class: 'world__hudtop' }, exitBtn, tourBtn, help),
+    h('div', { class: 'world__dials' },
+      h('p', {}, h('span', {}, 'Speed'), h('b', {}, speedOut, ' km/h')),
+      h('p', {}, h('span', {}, 'Altitude, approx.'), h('b', {}, highOut, ' m')),
+      h('p', { class: 'world__above' }, h('span', {}, 'Above ground'), h('b', {}, aboveOut, ' m')),
+      h('label', { class: 'world__gas' }, h('span', {}, 'Throttle'), throttle),
+      h('p', { class: 'world__twice' }, 'Heights are drawn twice as tall as they are.')));
+  let flying = false;
+  function onFlight(v) {
+    if (v.auto === false && tourBtn) { tourBtn.setAttribute('aria-pressed', 'false'); tourBtn.textContent = 'Take me on a tour'; }
+    if (v.speed == null) return;
+    speedOut.textContent = String(Math.round(v.speed / 10) * 10);
+    highOut.textContent = (Math.round(v.metres / 10) * 10).toLocaleString('en-GB'); aboveOut.textContent = String(Math.round(v.above / 5) * 5);
+    if (document.activeElement !== throttle || tourBtn?.getAttribute('aria-pressed') === 'true') throttle.value = String(Math.round(v.throttle * 100));
+  }
+  function startFlight(auto) {
+    if (!engine) return;
+    close(false);
+    if (!flying) {
+      flying = true; root.classList.add('world--flying'); hud.hidden = false; help.classList.remove('is-gone');
+      clearTimeout(helpTimer); helpTimer = setTimeout(() => help.classList.add('is-gone'), 9000);
+      const r = stage.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) stage.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
+    }
+    const on = engine.fly(auto);
+    if (tourBtn) { tourBtn.setAttribute('aria-pressed', String(on)); tourBtn.textContent = on ? 'Stop the tour' : 'Take me on a tour'; }
+    canvas.focus({ preventScroll: true });
+  }
+  /** Back to the ordinary map; the page scrolls again. */
+  function endFlight(focus) {
+    if (!flying) return;
+    flying = false; clearTimeout(helpTimer); root.classList.remove('world--flying'); hud.hidden = true; onFlight({ auto: false });
+    engine?.land();
+    if (focus) flyBtn.focus({ preventScroll: true });
+  }
+  let helpTimer;
+  async function toggleFull() {
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen(); } catch { showHint('Full screen is not available here'); }
+  }
+  const onFull = () => { if (fullBtn) fullBtn.textContent = document.fullscreenElement === root ? 'Leave full screen' : 'Full screen'; };
+  document.addEventListener('fullscreenchange', onFull);
+
   const note = h('p', { class: 'world__note', role: 'status', hidden: true });
-  const stage = h('div', { class: 'world__stage' }, canvas, pins, loading, hint, needle, note, card);
+  const stage = h('div', { class: 'world__stage' }, canvas, pins, loading, hint, needle, note, jumps, tools, hud, card);
   root.append(
     h('div', { class: 'world__bar' }, chips, h('div', { class: 'world__chips world__seasons', role: 'group', 'aria-label': 'Season' }, ...seasonBtns)),
     stage, list,
-    h('p', { class: 'world__caption' }, 'Illustrative relief, not to scale. Travel times are approximate. ' + NOT_FOR_NAV + ' ',
+    h('ul', { class: 'world__legend', 'aria-label': 'Legend' }, ...[['hike', 'Hiking'], ['bike', 'Mountain biking'], ['ski', 'Ski slopes'], ['cabin', 'Cabin'], ['city', 'City']].map(([k, t]) => h('li', { class: `world__key world__key--${k}` }, t))),
+    h('p', { class: 'world__caption' }, 'Illustrative relief, heights drawn twice as tall. Building heights and landmark shapes are simplified. Travel times are approximate. ' + NOT_FOR_NAV + ' ',
+      h('span', {}, 'Streets and buildings: ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OpenStreetMap contributors'), ', via Overture Maps Foundation. '),
       h('span', {}, 'Elevation: EU-DEM, produced using Copernicus data and information funded by the European Union; SRTM courtesy of the U.S. Geological Survey.')),
   );
 
@@ -215,7 +299,7 @@ function mountMap(root) {
     const chip = chips.querySelector('[aria-pressed="true"]');
     chips.scrollTo({ left: chip.offsetLeft - chips.offsetLeft - (chips.clientWidth - chip.offsetWidth) / 2 });
     list.scrollTo({ left: 0, top: 0 });
-    close(false);
+    endFlight(false); close(false);
     tellRoutes();
     engine?.show(g.id === 'all' ? 'start' : g.id);
   }
@@ -229,6 +313,7 @@ function mountMap(root) {
   root.classList.add('world--winter');
   let opener = null;
   function select(p, from) {
+    endFlight(false);
     selected = p; opener = from;
     if (!visible(p)) setGroup(GROUPS[0]), (selected = p);
     items.forEach((it, id) => { if (id === p.id) it.b.setAttribute('aria-current', 'true'); else it.b.removeAttribute('aria-current'); });
@@ -256,13 +341,24 @@ function mountMap(root) {
     engine?.release();
     if (back) opener?.focus({ preventScroll: true });
   }
-  root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selected) { e.stopPropagation(); close(true); } });
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && flying) { e.stopPropagation(); endFlight(true); } else if (e.key === 'Escape' && selected) { e.stopPropagation(); close(true); } });
 
   let hintTimer;
   const showHint = (t) => { hint.textContent = t; hint.classList.add('is-on'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hint.classList.remove('is-on'), 1800); };
 
   const onTime = (e) => { evening = Math.min(1, Math.max(0, Number(e.detail?.value) || 0)); engine?.setEvening(evening); };
   window.addEventListener('c11:time-of-day', onTime);
+
+  // The boxes of the buttons over the model, so that no label hides behind them. Measured now and then.
+  let boxes = [], boxesAt = -1e9;
+  const panels = () => {
+    if (performance.now() - boxesAt > 700) {
+      boxesAt = performance.now(); const o = stage.getBoundingClientRect();
+      boxes = [jumps, tools, needle, note, phone() ? root.querySelector('.world__seasons') : null, ...hud.querySelectorAll('.world__exit, .world__tour, .world__help:not(.is-gone), .world__dials')]
+        .filter((n) => n && n.offsetWidth).map((n) => { const r = n.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; });
+    }
+    return boxes;
+  };
 
   // --- start the 3D part only when it is close to view -----------------------
   const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); start(); } }, { rootMargin: '500px' });
@@ -274,11 +370,11 @@ function mountMap(root) {
       await new Promise((r) => setTimeout(r, 30)); // let the loading line paint
       engine = createEngine({
         canvas, stage, labels, places, views: VIEWS, priority: PRIORITY, pinAt: PIN_AT, touch, still, phone, needle, showHint,
-        isPinned: pinned, routeState, onPick: (p) => select(p, canvas), onLost: fallback,
+        isPinned: pinned, wide: () => group.id === 'old-town', tour: TOUR, onFlight, panels, routeState, onPick: (p) => select(p, canvas), onLost: fallback,
         season, evening,
-        listBox: () => (list.offsetHeight ? [0, list.offsetTop - stage.offsetTop, list.offsetLeft + list.offsetWidth + 4, stage.offsetHeight] : null),
+        listBox: () => (list.offsetHeight && !flying ? [0, list.offsetTop - stage.offsetTop, list.offsetLeft + list.offsetWidth + 4, stage.offsetHeight] : null),
       });
-      loading.remove();
+      loading.remove(); root.engine = engine;
       stage.classList.add('is-ready');
       if (selected) engine.go(selected); 
       else if (group !== GROUPS[0]) engine.show(group.id);
@@ -289,9 +385,10 @@ function mountMap(root) {
   }
   function fallback() { if (dead) return; teardown(); mountList(root); }
   function teardown() {
-    near.disconnect(); clearTimeout(hintTimer);
+    near.disconnect(); clearTimeout(hintTimer); clearTimeout(helpTimer);
+    document.removeEventListener('fullscreenchange', onFull);
     window.removeEventListener('c11:time-of-day', onTime);
     engine?.dispose(); engine = null;
   }
-  return { dispose() { dead = true; teardown(); root.remove(); } };
+  return { dispose() { dead = true; root.engine = null; teardown(); root.remove(); } };
 }
