@@ -31,7 +31,7 @@ export function createNearby({ host, items, uniforms, onPickable }) {
   const group = new THREE.Group();
   const pen = document.createElement('canvas').getContext('2d');
   const widthOf = (t, font) => { pen.font = font; return pen.measureText(t).width; };
-  const FONT = '500 12.5px "Instrument Sans", Arial, sans-serif';
+  const FONT = '500 14px "Instrument Sans", Arial, sans-serif';
   const marks = items.map(({ p, el }) => { const [x, z] = project(p.lat, p.lon); return { p, el, x, z, y: groundY(x, z), up: 0.006, w: 0, state: '' }; });
 
   // --- small crosses, a little larger than life
@@ -39,7 +39,7 @@ export function createNearby({ host, items, uniforms, onPickable }) {
   if (crosses.length) {
     const wood = [.20, .13, .08], geo = mergeGeometries([box(2.2, 0.6, 2.2, 0, 0, 0, [.42, .41, .38]), box(0.42, 5, 0.42, 0, 0.6, 0, wood), box(2.6, 0.4, 0.4, 0, 3.7, 0, wood), box(3.4, 0.22, 1.5, 0, 5.6, 0, [.42, .15, .09])].map((g) => { g.computeVertexNormals(); return g; }));
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: 0x3a2208 });
-    for (const m of crosses) { const c = new THREE.Mesh(geo, mat); c.position.set(m.x, m.y, m.z); c.scale.setScalar(0.0021); c.castShadow = true; group.add(c); m.up = 0.014; }
+    for (const m of crosses) { const c = new THREE.Mesh(geo, mat); c.position.set(m.x, m.y, m.z); c.scale.setScalar(0.0027); c.castShadow = true; group.add(c); m.up = 0.018; }
   }
   // --- the walk from the stop
   const steps = [];
@@ -70,29 +70,29 @@ export function createNearby({ host, items, uniforms, onPickable }) {
     dots.visible = view.walk && view.quarter > 0.5 && dist < 0.8;
     for (const m of marks) {
       m.d = Math.hypot(eye.x - m.x, eye.y - m.y, eye.z - m.z);
-      m.on = m.p === current || (view.active(m.p) && m.d < (view.wide ? 7 : m.p.big ? 2 : m.p.kind === 'cross' ? 1.7 : 1.1));
-      m.score = (m.p === current ? -100 : 0) + m.d - (m.p.big ? 0.25 * dist + 0.05 : 0) - (m.state ? 0.03 : 0);
+      m.on = m.p === current || m.p === view.called || (view.active(m.p) && m.d < (view.wide ? 7 : m.p.big ? 2 : m.p.kind === 'cross' ? 1.7 : 1.1));
+      m.score = (m.p === current ? -100 : m.p === view.called ? -50 : 0) + m.d - (m.p.big ? 0.25 * dist + 0.05 : 0) - (m.state ? 0.03 : 0);
     }
     for (const m of [...marks].sort((p, q) => p.score - q.score)) {
       let state = '';
       if (m.on) {
         const top = view.topAt(m.x, m.z), y = Math.max(m.y + m.up, top ? top + 0.002 : 0);
         const seen = at(m.x, y, m.z, v) && v.sx > 14 && v.sx < W - 14 && v.sy > 30 && v.sy < H - 8;
-        if (view.slow) m.hidden = m.p !== current && view.blocked(v.set(m.x, y, m.z)); 
+        if (view.slow) m.hidden = m.p !== current && m.p !== view.called && view.blocked(v.set(m.x, y, m.z)); 
         if (seen && !m.hidden) {
           at(m.x, y, m.z, v); const x = Math.round(v.sx), yy = Math.round(v.sy);
-          if (!m.w) m.w = Math.min(230, widthOf(m.p.name, FONT) + 14);
-          const g = [x - 13, yy - 30, x + 13, yy - 2], named = [x - 13, yy - 30, x + 13 + m.w, yy - 2];
+          if (!m.w) m.w = Math.min(256, widthOf(m.p.name, FONT) + 14);
+          const g = [x - 18, yy - 40, x + 18, yy - 2], named = [x - 18, yy - 40, x + 18 + m.w, yy - 2]; m.tx = x; m.ty = yy - 44;
           const wants = m.p === current || dist < 0.42 || (m.p.big && dist < 1.5) || (view.wide && m.p.big && dist < 3);
-          if (m.p === current || !meets(g, taken)) {
+          if (m.p === current || m.p === view.called || !meets(g, taken)) {
             state = wants && named[2] < W - 6 && (m.p === current || !meets(named, taken)) ? 'named' : 'glyph';
-            const q = state === 'named' ? named : g; taken.push(q); hits.push({ box: q, p: m.p });
-            m.el.style.transform = `translate(${x - 13}px, ${yy - 28}px)`;
+            const q = state === 'named' ? named : g; taken.push(q); m.box = q; hits.push(m);
+            m.el.style.transform = `translate(${x - 18}px, ${yy - 38}px)`;
           }
         }
       }
       if (state !== m.state) { m.state = state; m.el.classList.toggle('is-off', !state); m.el.classList.toggle('is-named', state === 'named'); }
-      m.el.classList.toggle('is-current', m.p === current);
+      m.el.classList.toggle('is-current', m.p === current); m.el.classList.toggle('is-hover', m.p === view.hovered);
     }
     // names along the streets
     let used = 0; const shown = new Map();

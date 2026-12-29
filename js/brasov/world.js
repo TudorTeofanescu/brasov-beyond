@@ -1,12 +1,16 @@
 // The interactive relief of Brasov. mountWorld(el) fills an empty element.
 // Places and facts come from data/brasov.js; the ground from relief.js.
 
-import { places as spots, cabins, hikes, bikeTrails, neighbourhood, homeBlock } from '../../data/brasov.js';
+import { places as spots, cabins, hikes, bikeTrails, neighbourhood, homeBlock, access, arriving } from '../../data/brasov.js';
 import { KINDS, SUBS, glyph } from './nearby.js';
 
 // A route that shows a place in full takes its entry over.
 const taken = new Set([...hikes, ...bikeTrails].map((r) => r.replaces).filter(Boolean));
-const places = [...spots.filter((p) => !taken.has(p.id)), ...cabins, ...hikes, ...bikeTrails];
+// Home first, then the two short walks from its door, then the rest.
+const lead = (p) => (p.kind === 'home' ? 0 : p.short ? 1 : 2);
+const places = [...spots.filter((p) => !taken.has(p.id)), ...cabins, ...hikes, ...bikeTrails].sort((a, b) => lead(a) - lead(b));
+const SHORT = hikes.filter((p) => p.short).map((p) => p.id);
+const roadIds = new Set(access.map((p) => p.id)), isRoad = (p) => roadIds.has(p.id);
 const nearIds = new Set(neighbourhood.map((p) => p.id)), isNearby = (p) => nearIds.has(p.id);
 const CHECKED = 'Places checked on 29 December 2026. Businesses change; confirm before you go.';
 const NOT_FOR_NAV = 'Routes are drawn approximately. Not for navigation.';
@@ -14,20 +18,21 @@ const NOT_FOR_NAV = 'Routes are drawn approximately. Not for navigation.';
 const GROUPS = [
   { id: 'all', label: 'Everything', kinds: null },
   { id: 'old-town', label: 'City', kinds: ['oldtown', 'market'], ids: ['pietonala'] },
-  { id: 'neighbourhood', label: 'Neighbourhood', kinds: Object.keys(KINDS) },
+  { id: 'neighbourhood', label: 'Neighbourhood', kinds: Object.keys(KINDS), ids: SHORT },
   { id: 'mountains', label: 'Mountains', kinds: ['mountain'] },
   { id: 'cabins', label: 'Cabins', kinds: ['cabin'] },
   { id: 'hiking', label: 'Hiking', kinds: ['hike', 'walk'], not: ['pietonala'] },
   { id: 'biking', label: 'Biking', kinds: ['bike'] },
   { id: 'ski', label: 'Ski', kinds: ['ski'] },
   { id: 'day-trips', label: 'Day trips', kinds: ['daytrip'] },
-  { id: 'arrive', label: 'Arrive', kinds: ['airport'] },
+  { id: 'arrive', label: 'Getting here', kinds: ['arrival', 'bus', 'regional', 'airport'] },
 ];
 const inGroup = (g, p) => !g.kinds || g.ids?.includes(p.id) || (g.kinds.includes(p.kind) && !g.not?.includes(p.id));
 const KIND_LABEL = {
   home: 'The apartment', oldtown: 'Old town', market: 'Old town, winter', mountain: 'Mountain',
   ski: 'Ski', walk: 'Walk', daytrip: 'Day trip', airport: 'Arrive',
   shop: 'Shop', fair: 'Market', pharmacy: 'Pharmacy', sport: 'Sport', church: 'Church', cross: 'Wayside cross (troiță)', park: 'Park', play: 'Playground', school: 'School', stop: 'Bus and trolleybus stop', trail: 'Trail head',
+  arrival: 'Getting here, by car', bus: 'Getting here, by bus', regional: 'Road to the region',
   schei: 'Șchei', racadau: 'Răcădău', cabin: 'Mountain cabin', hike: 'Hiking', bike: 'Mountain biking',
 };
 // Camera for each view. az: compass bearing the camera stands at, el: height angle, both in degrees. dist in km.
@@ -49,8 +54,9 @@ const VIEWS = {
   // Carpenului 11 as a guest comes to it: from the boulevard, looking over Strada Carpenului at the block.
   'view-home': { at: [homeBlock.lat, homeBlock.lon], az: 22, el: 30, dist: 0.24 },
   'view-crosses': { at: [45.6352, 25.5795], az: 20, el: 38, dist: 2.5 },
-  neighbourhood: { at: [45.6362, 25.6100], az: 200, el: 40, dist: 1.75 },
-  neighbourhoodPhone: { at: [45.6352, 25.6085], az: 200, el: 44, dist: 1.7 },
+  // From the north, so that the block, La Iepure and the promenade are in one picture.
+  neighbourhood: { at: [45.6352, 25.6050], az: 14, el: 45, dist: 3.05 },
+  neighbourhoodPhone: { at: [45.6345, 25.6035], az: 14, el: 50, dist: 2.5 },
   'sf-constantin-elena': { az: 235, el: 24, dist: 0.2 },
   'sf-toma': { az: 200, el: 30, dist: 0.2 },
   near: { az: 330, el: 34, dist: 0.7 },
@@ -77,7 +83,10 @@ const VIEWS = {
   hiking: { at: [45.6000, 25.5950], az: 30, el: 38, dist: 21 },
   biking: { at: [45.6060, 25.5900], az: 28, el: 38, dist: 18 },
   'day-trips': { at: [45.520, 25.455], az: 24, el: 40, dist: 64 },
-  arrive: { at: [45.560, 25.540], az: 20, el: 44, dist: 68 },
+  arrive: { at: [45.6590, 25.5800], az: 20, el: 50, dist: 17.5 },
+  arrivePhone: { at: [45.6470, 25.5700], az: 20, el: 56, dist: 26 },
+  region: { at: [45.545, 25.470], az: 20, el: 48, dist: 66 },
+  regionPhone: { at: [45.545, 25.450], az: 20, el: 52, dist: 80 },
   'cabin-postavaru': { az: -8, el: 30, dist: 8 },
   'cabin-piatra-mare': { az: 320, el: 34, dist: 9 },
   'cabin-bunloc': { az: 325, el: 32, dist: 7 },
@@ -100,10 +109,12 @@ const VIEWS = {
   peles: { az: 40, el: 32, dist: 5 },
   'airport-otopeni': { az: 15, el: 38, dist: 24 },
   oldtown: { az: 5, el: 36, dist: 2.2 },
+  'walk-iepure': { az: 105, el: 44 },
+  'walk-promenade': { az: 12, el: 46 },
   fallback: { az: 20, el: 34, dist: 8 },
 };
 // Which labels win when they would overlap.
-const PRIORITY = ['home', 'poiana', 'tampa', 'council-square', 'bran', 'postavaru', 'peles', 'pietonala', 'piatra-craiului', 'rasnov',
+const PRIORITY = ['home', 'walk-iepure', 'walk-promenade', 'poiana', 'tampa', 'council-square', 'bran', 'postavaru', 'peles', 'pietonala', 'piatra-craiului', 'rasnov',
   'black-church', 'piatra-mare', 'airport-brasov', 'christmas-market', 'solomon', 'schei', 'airport-otopeni', 'st-nicholas', 'white-tower', 'weavers-bastion', 'ecaterina-gate', 'cable-car', 'livada-postei', 'black-tower', 'piata-unirii', 'first-school', 'seven-ladders',
   'racadau-poiana', 'poiana-peak', 'seven-ladders-cabin', 'zarnesti-loop', 'tampa-racadau', 'bike-park', 'racadau-bike'];
 // Otopeni lies far beyond the model: its pin stands where the road leaves the southern edge.
@@ -123,6 +134,7 @@ const metres = (m) => `${m.toLocaleString('en-GB')} m`;
 const isRoute = (p) => !!p.path;
 // Fascia colours of the larger shops. No logos.
 const FASCIA = { 'magnolia': [.46, .13, .27], 'carrefour-zorilor': [.08, .20, .46], 'lidl-carpatilor': [.06, .16, .46], 'penny-carpatilor': [.60, .07, .07] };
+const kindOf = (p) => (p.short ? 'Short walk on your own' : KIND_LABEL[p.kind]);
 const factText = (f) => (f.approx && !/about|some |;/.test(f.value) ? `about ${f.value}` : f.value);
 
 /** Places carry their facts; cabins and routes have fields of their own. */
@@ -133,21 +145,21 @@ function factsOf(p) {
     return [f('Altitude', metres(p.altitude), true), f('Mountains', p.massif), f('Meals', p.meals ?? 'not confirmed'), f('Overnight', p.overnight), f('Open?', p.status)].filter(Boolean);
   }
   return [f('From', p.start), f('To', p.end), f('Length', p.lengthKm && `${p.lengthKm} km`, p.lengthApprox), f('Climb', p.ascentM && metres(p.ascentM), true),
-    f('Descent', p.descentM > 60 ? metres(p.descentM) : null, true), f('Time', p.time), f('Difficulty', p.difficulty), f('Trail mark', p.marking),
+    f('Descent', p.descentM > 60 ? metres(p.descentM) : null, true), f('Time', p.time), f('Difficulty', p.difficulty), f('Trail mark', p.marking), f('Underfoot', p.surface), f('There', p.there),
     p.kind === 'bike' ? f('Lift', p.liftServed ? 'yes, in the bike season' : 'no') : null, f('Season', p.season)].filter(Boolean);
 }
 const line = (cls, strong, text) => h('p', { class: `world__notice ${cls}` }, h('strong', {}, `${strong} `), text);
 
-/** How to reach the block, in words that the street map supports. Nothing is said about the door itself. */
+/** How to reach the block, in words that the street map supports. Block level only: never the staircase, floor or flat. */
 function doorNotes(heading) {
-  return h('section', { class: 'world__door' }, h(heading === 'h3' ? 'h4' : 'h5', { class: 'world__doortitle' }, 'How to find the door'),
+  return h('section', { class: 'world__door' }, h(heading === 'h3' ? 'h4' : 'h5', { class: 'world__doortitle' }, 'How to find the block'),
     h('ol', {}, ...[
       'Start on Bulevardul Valea Cetății, at the stop Liceul Hans Mattis Teutsch, outside the arts high school.',
       'Strada Carpenului leaves the boulevard about 30 m further along. Follow it for about 60 m, to the bend.',
-      'At the bend a service lane turns right. The block stands beside it: L-shaped, seven floors, marked A17 on postal addresses.',
-      'The lane carries on round the far side of the block, towards Parcul Ursu. The end of the block is about 20 m from Strada Carpenului.',
+      'At the bend a service lane turns right. The block stands beside it: L-shaped, marked A17 on postal addresses.',
+      'The entrance is on the side facing the pedestrian street and Parcul Ursu.',
     ].map((t) => h('li', {}, t))),
-    h('p', { class: 'world__small' }, h('strong', {}, 'Entrance side to be confirmed by the host.'), ' The map has no entrance marked. Company registers place number 11 in block A17, staircase C; the host will confirm that too.'));
+    h('p', { class: 'world__small' }, 'Exact door details are sent to confirmed guests.'));
 }
 /** The short card of an everyday place. */
 function nearDetails(p, heading) {
@@ -160,7 +172,32 @@ function nearDetails(p, heading) {
   ].filter(Boolean);
 }
 
-function details(p, { heading = 'h3' } = {}) {
+/** The card of a road or a bus line. */
+function roadDetails(p, heading) {
+  const facts = h('dl', { class: 'world__facts' }), row = (k, v) => facts.append(h('div', {}, h('dt', {}, k), h('dd', {}, v)));
+  row('From', p.from); row('To', p.to); row('Length', `about ${p.km} km`);
+  if (p.minutes) row('By car', `about ${p.minutes} min, without traffic`);
+  if (p.asOf) row('As of', p.asOf);
+  return [
+    h('p', { class: 'world__kind' }, KIND_LABEL[p.kind]), h(heading, { class: 'world__name', tabindex: '-1' }, p.name), h('p', { class: 'world__blurb' }, p.blurb),
+    p.check ? line('', 'Before you go.', p.check) : null,
+    facts,
+    ...p.notes.map((t) => h('p', { class: 'world__small' }, t)),
+    p.serves ? h('div', { class: 'world__serves' }, h('p', { class: 'world__label' }, 'Cabins by this road'), h('ul', {}, ...p.serves.map((q) => h('li', {}, q.text)))) : null,
+    h('p', { class: 'world__small' }, `${p.minutesNote ? p.minutesNote + ' ' : ''}The line is simplified from the street map and the length is measured along it. Follow the road signs, not this map.`),
+    p.kind === 'arrival' && p.minutes ? h('button', { class: 'btn btn--solid world__ask', type: 'button', onclick: () => ask({ interest: 'Airport transfer' }) }, 'Ask for a transfer') : null,
+    h('p', { class: 'world__small world__source' }, `Source: ${[p.source, ...p.sources].map((u) => new URL(u).hostname.replace('www.', '')).filter((u, i, a) => a.indexOf(u) === i).join(', ')}`),
+  ].filter(Boolean);
+}
+/** Four ways to arrive, one line each. With a map each line shows its route. */
+function arrivingBlock(heading, show) {
+  return h('section', { class: 'world__arriving' }, h(heading === 'h3' ? 'h4' : 'h5', { class: 'world__doortitle' }, 'Arriving'),
+    h('ul', {}, ...arriving.map((a) => h('li', {}, show ? h('button', { type: 'button', class: 'world__way', 'data-road': a.id, onclick: () => show(access.find((p) => p.id === a.id)) }, h('b', {}, a.label), h('span', {}, a.text)) : h('p', { class: 'world__way' }, h('b', {}, a.label), h('span', {}, a.text))))),
+    h('p', { class: 'world__small' }, 'Approximate, by car without traffic. Check bus times with RATBV.'));
+}
+
+function details(p, { heading = 'h3', show = null } = {}) {
+  if (isRoad(p)) return roadDetails(p, heading);
   if (isNearby(p)) return nearDetails(p, heading);
   const facts = h('dl', { class: 'world__facts' });
   const row = (k, v) => facts.append(h('div', {}, h('dt', {}, k), h('dd', {}, v)));
@@ -169,9 +206,10 @@ function details(p, { heading = 'h3' } = {}) {
   if (p.walkMinutes) travel.push(`about ${minutes(p.walkMinutes)} on foot`);
   if (p.driveMinutes) travel.push(`about ${minutes(p.driveMinutes)} by car`);
   return [
-    h('p', { class: 'world__kind' }, p.quarter || KIND_LABEL[p.kind]),
+    h('p', { class: 'world__kind' }, p.quarter || kindOf(p)),
     h(heading, { class: 'world__name', tabindex: '-1' }, p.name),
     h('p', { class: 'world__blurb' }, p.blurb),
+    p.kind === 'home' ? arrivingBlock(heading, show) : null,
     p.kind === 'home' ? doorNotes(heading) : null,
     p.kind === 'bike' ? line('world__inwinter', 'Summer only.', 'In winter these trails lie under snow. Plan them for a summer stay.') : null,
     p.winter ? line('world__inwinter', p.winter.advised === false ? 'Not advised in snow.' : 'In winter.', p.winter.text || p.winter) : null,
@@ -214,7 +252,7 @@ function mountList(root) {
     root.append(h('section', { class: 'world__group' }, h('h3', { class: 'world__grouptitle' }, g.label),
       g.kinds.some((k) => k === 'hike' || k === 'bike') ? h('p', { class: 'world__small world__groupnote' }, 'Figures are for one way unless stated. Follow the trail marks and a proper map.') : null,
       g.id === 'neighbourhood' ? h('p', { class: 'world__small world__groupnote' }, CHECKED) : null,
-      h('div', { class: 'world__articles' }, ...[...places, ...neighbourhood].filter((p) => inGroup(g, p)).map((p) => h('article', {}, ...details(p, { heading: 'h4' }))))));
+      h('div', { class: 'world__articles' }, ...[...(g.id === 'arrive' ? access : []), ...places, ...neighbourhood].filter((p) => inGroup(g, p)).map((p) => h('article', {}, ...details(p, { heading: 'h4' }))))));
   }
   return { dispose() { root.remove(); } };
 }
@@ -239,8 +277,8 @@ function mountMap(root) {
     ...GROUPS.map((g) => h('button', { type: 'button', class: 'world__chip', 'data-group': g.id, 'aria-pressed': String(g === group), onclick: () => setGroup(g) }, g.label)));
   const seasonBtns = ['winter', 'summer'].map((s) => h('button', { type: 'button', class: 'world__chip', 'data-season': s, 'aria-pressed': String(s === season), onclick: () => setSeason(s) }, s === 'winter' ? 'Winter' : 'Summer'));
   const list = h('ul', { class: 'world__list', 'aria-label': 'Places' });
-  const items = new Map([...places, ...neighbourhood].map((p) => {
-    const time = isNearby(p) ? KIND_LABEL[p.kind].replace(/ \(.*| and trolleybus/, '') : p.kind === 'cabin' ? metres(p.altitude) : isRoute(p) ? (p.liftServed ? 'by lift' : `${p.lengthApprox ? 'about ' : ''}${p.lengthKm} km`) : p.kind === 'home' ? 'Home' : !p.driveMinutes && p.quarter ? p.quarter : p.walkMinutes && p.walkMinutes <= 40 ? `${p.walkMinutes} min walk` : `${minutes(p.driveMinutes)} by car`;
+  const items = new Map([...access, ...places, ...neighbourhood].map((p) => {
+    const time = isRoad(p) ? `about ${Math.round(p.km)} km` : isNearby(p) ? KIND_LABEL[p.kind].replace(/ \(.*| and trolleybus/, '') : p.kind === 'cabin' ? metres(p.altitude) : isRoute(p) ? (p.liftServed ? 'by lift' : `${p.lengthApprox ? 'about ' : ''}${p.lengthKm} km`) : p.kind === 'home' ? 'Home' : !p.driveMinutes && p.quarter ? p.quarter : p.walkMinutes && p.walkMinutes <= 40 ? `${p.walkMinutes} min walk` : `${minutes(p.driveMinutes)} by car`;
     const b = h('button', { type: 'button', class: 'world__item', 'data-id': p.id, 'data-kind': p.kind, onclick: (e) => select(p, e.currentTarget) },
       h('span', {}, p.name), h('small', {}, time, p.kind === 'bike' ? h('i', { class: 'world__inwinter' }, ', summer') : p.winter?.advised === false ? h('i', { class: 'world__inwinter' }, ', not in snow') : null));
     const li = h('li', {}, b); list.append(li);
@@ -326,7 +364,7 @@ function mountMap(root) {
   root.append(
     h('div', { class: 'world__bar' }, chips, h('div', { class: 'world__chips world__seasons', role: 'group', 'aria-label': 'Season' }, ...seasonBtns)),
     stage, list,
-    h('ul', { class: 'world__legend', 'aria-label': 'Legend' }, ...[['hike', 'Hiking'], ['bike', 'Mountain biking'], ['ski', 'Ski slopes'], ['cabin', 'Cabin'], ['city', 'City']].map(([k, t]) => h('li', { class: `world__key world__key--${k}` }, t)),
+    h('ul', { class: 'world__legend', 'aria-label': 'Legend' }, ...[['hike', 'Hiking'], ['bike', 'Mountain biking'], ['ski', 'Ski slopes'], ['cabin', 'Cabin'], ['city', 'City'], ['arrival', 'Way to the apartment'], ['bus', 'Bus and trolleybus'], ['regional', 'Road to the region']].map(([k, t]) => h('li', { class: `world__key world__key--${k}` }, t)),
       ...Object.entries(KINDS).map(([k, t]) => h('li', { class: `world__key world__key--glyph world__mark--${k}` }, glyph(k), t))),
     h('p', { class: 'world__caption' }, 'Illustrative relief, hills drawn twice as tall. Building heights are estimated where the map gives no floors; facades, roofs, trees, cars and landmark shapes are illustrative. Travel times are approximate. ' + NOT_FOR_NAV + ' ',
       h('span', {}, 'Streets and buildings: ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OpenStreetMap contributors'), ', via Overture Maps Foundation. Some places and block numbers: Overture Maps Foundation, with data from Meta, Microsoft and Foursquare. '),
@@ -334,31 +372,64 @@ function mountMap(root) {
       h('span', {}, 'Elevation: EU-DEM, produced using Copernicus data and information funded by the European Union; SRTM courtesy of the U.S. Geological Survey.')),
   );
 
-  const visible = (p) => p.kind === 'home' || (isNearby(p) ? group.id === 'neighbourhood' && sub.kinds.includes(p.kind) : inGroup(group, p));
+  // Under Getting here: the city, or the whole region.
+  const reach = h('div', { class: 'world__subs world__reach', role: 'group', 'aria-label': 'How far to look', hidden: true }, ...[['arrive', 'Into the city'], ['region', 'Whole region']].map(([view, t], i) =>
+    h('button', { type: 'button', class: 'world__sub', 'data-view': view, 'aria-pressed': String(!i), onclick: () => { close(false); endFlight(false); setReach(view); engine?.show(view); } }, t)));
+  const setReach = (view) => reach.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  stage.append(reach);
+  const visible = (p) => p.kind === 'home' || (isRoad(p) ? group.id === 'arrive' : isNearby(p) ? group.id === 'neighbourhood' && sub.kinds.includes(p.kind) : inGroup(group, p) && !(p.short && group.id === 'neighbourhood' && !sub.kinds.includes('trail')));
   /** Everyday places show under their own chip, and quietly near the ground when everything is on. */
-  const isNear = (p) => (group.kinds ? visible(p) : true);
+  const isNear = (p) => (selected?.stops ? selected.stops.includes(p.id) : group.kinds ? visible(p) : true);
   // With everything on, routes are quiet lines without pins of their own.
-  const pinned = (p) => visible(p) && !(isRoute(p) && !group.kinds);
+  const pinned = (p) => visible(p) && !(isRoute(p) && !group.kinds && !p.short);
   /** 0 hidden, 1 quiet, 2 plain. The chosen route is drawn strongly by the engine. */
   function routeState(r) {
     if (selected?.routes) return selected.routes.includes(r.id) ? 2 : group.id === 'cabins' || !group.kinds ? 1 : 0;
     if (group.id === 'hiking' || group.id === 'biking') return visible(r) ? (selected && isRoute(selected) ? 1 : 2) : 0;
     if (selected && isRoute(selected)) return 0;
+    if (r.short && !selected) return !group.kinds || (group.id === 'neighbourhood' && visible(r)) ? 2 : 0;
     return group.id === 'cabins' ? (r.kind === 'hike' ? 1 : 0) : group.kinds ? 0 : 1;
+  }
+  /** The same for the roads in and out: a light base with everything on, plain under their own chip. */
+  function roadState(r) {
+    if (selected?.kind === 'cabin') return r.serves?.some((q) => q.cabin === selected.id) || (selected.id === 'cabin-curmatura' && r.id === 'reg-bran') || (['cabin-diham', 'cabin-omu'].includes(selected.id) && r.id === 'reg-sinaia') ? 2 : 0;
+    if (group.id === 'arrive') return selected && isRoad(selected) ? (r.kind === 'bus' ? 0 : 1) : r.kind === 'bus' && selected ? 0 : 2;
+    if (group.id === 'cabins') return r.kind === 'regional' ? 1 : 0;
+    if (group.id === 'day-trips') return r.kind === 'regional' ? 1 : 0;
+    return !group.kinds && !(selected && isRoute(selected)) && r.kind !== 'bus' ? 1 : 0;
   }
   function tellRoutes() {
     const bikes = group.id === 'biking' || selected?.kind === 'bike', on = bikes || group.id === 'hiking' || (selected && isRoute(selected));
     note.hidden = !on;
     if (on) note.replaceChildren(...[bikes && season === 'winter' ? h('strong', {}, 'Bike trails are for summer. ') : null, NOT_FOR_NAV].filter(Boolean));
   }
+  /** What the small label says when a marker is pointed at. */
+  const tip = (p, street) => isRoad(p) ? [street || p.name, street && street !== p.name ? p.name : KIND_LABEL[p.kind]] : [p.name, isNearby(p) ? KIND_LABEL[p.kind].replace(/ and trolleybus/, '') : isRoute(p) ? `${p.short ? 'Short walk' : KIND_LABEL[p.kind]}, ${p.liftServed || !p.lengthKm ? 'by lift' : `${p.lengthApprox ? 'about ' : ''}${p.lengthKm} km`}` : p.quarter || KIND_LABEL[p.kind]];
+  // Pointing at an entry of the list, or reaching it with the keyboard, points at its marker.
+  const listed = (e) => byId.get(e.target.closest?.('.world__item')?.dataset.id);
+  list.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') engine?.point(listed(e)); });
+  list.addEventListener('pointerleave', () => engine?.point(null));
+  list.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) engine?.point(listed(e)); });
+  list.addEventListener('focusout', () => engine?.point(null));
+  // The markers are one stop for the Tab key; the arrow keys go from one to the next.
+  const standing = () => [...pins.querySelectorAll('.world__pin:not(.is-off), .world__mark:not(.is-off)')].map((b) => ({ b, x: b.getBoundingClientRect().left })).sort((a, b) => a.x - b.x).map((q) => q.b);
+  pins.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) engine?.point(byId.get(e.target.dataset.id)); });
+  pins.addEventListener('focusout', () => engine?.point(null));
+  pins.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step || flying) return;
+    e.preventDefault(); e.stopPropagation();
+    const all = standing(), next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+    if (next) { pins.querySelectorAll('[tabindex="0"]').forEach((b) => { b.tabIndex = -1; }); next.tabIndex = 0; next.focus({ preventScroll: true }); }
+  });
   const listUp = () => items.forEach((it, id) => { it.li.hidden = !visible(byId.get(id)); });
-  const byId = new Map([...places, ...neighbourhood].map((p) => [p.id, p]));
+  const byId = new Map([...access, ...places, ...neighbourhood].map((p) => [p.id, p]));
   function setSub(q) {
     sub = q; subs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sub === q.id)));
     listUp(); list.scrollTo({ left: 0, top: 0 }); endFlight(false); close(false); engine?.show(q.view || 'neighbourhood');
   }
   function setGroup(g) {
-    group = g; subs.hidden = g.id !== 'neighbourhood';
+    group = g; subs.hidden = g.id !== 'neighbourhood'; reach.hidden = g.id !== 'arrive'; setReach('arrive');
     if (!subs.hidden && sub !== SUBS[0]) { sub = SUBS[0]; subs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === 0))); }
     chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === g.id)));
     listUp();
@@ -382,9 +453,9 @@ function mountMap(root) {
   function select(p, from) {
     endFlight(false);
     selected = p; opener = from;
-    if (!visible(p) && !(isNearby(p) && !group.kinds)) setGroup(isNearby(p) ? GROUPS.find((g) => g.id === 'neighbourhood') : GROUPS[0]), (selected = p);
+    if (!visible(p) && !(isNearby(p) && !group.kinds)) setGroup(isRoad(p) ? GROUPS.find((g) => g.id === 'arrive') : isNearby(p) ? GROUPS.find((g) => g.id === 'neighbourhood') : GROUPS[0]), (selected = p);
     items.forEach((it, id) => { if (id === p.id) it.b.setAttribute('aria-current', 'true'); else it.b.removeAttribute('aria-current'); });
-    card.replaceChildren(h('button', { type: 'button', class: 'world__close', 'aria-label': 'Close', onclick: () => close(true) }), h('div', { class: 'world__cardbody' }, ...details(p)));
+    card.replaceChildren(h('button', { type: 'button', class: 'world__close', 'aria-label': 'Close', onclick: () => close(true) }), h('div', { class: 'world__cardbody' }, ...details(p, { show: (r) => select(r, opener) })));
     card.hidden = false; card.dataset.id = p.id;
     root.classList.add('world--open');
     requestAnimationFrame(() => card.classList.add('is-open'));
@@ -421,7 +492,7 @@ function mountMap(root) {
   const panels = () => {
     if (performance.now() - boxesAt > 700) {
       boxesAt = performance.now(); const o = stage.getBoundingClientRect();
-      boxes = [jumps, tools, compass, zoomer, subs, note, phone() ? root.querySelector('.world__seasons') : null, ...hud.querySelectorAll('.world__exit, .world__tour, .world__help:not(.is-gone), .world__dials')]
+      boxes = [jumps, tools, compass, zoomer, subs, reach, note, phone() ? root.querySelector('.world__seasons') : null, ...hud.querySelectorAll('.world__exit, .world__tour, .world__help:not(.is-gone), .world__dials')]
         .filter((n) => n && n.offsetWidth).map((n) => { const r = n.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; });
     }
     return boxes;
@@ -436,8 +507,8 @@ function mountMap(root) {
       if (dead) return;
       await new Promise((r) => setTimeout(r, 30)); // let the loading line paint
       engine = createEngine({
-        canvas, stage, labels, places, nearby: marks, homeBlock, isNear, nearWide: () => group.id === 'neighbourhood', onEngage: engage, onLoading: (on) => stage.classList.toggle('is-fetching', on),
-        fascias: neighbourhood.filter((p) => FASCIA[p.id]).map((p) => ({ lat: p.lat, lon: p.lon, colour: FASCIA[p.id] })), views: VIEWS, priority: PRIORITY, pinAt: PIN_AT, touch, still, phone, needle, showHint,
+        canvas, stage, labels, places, nearby: marks, homeBlock, isNear, nearWide: () => group.id === 'neighbourhood' || !!selected?.stops, access, roadState, onEngage: engage, onLoading: (on) => stage.classList.toggle('is-fetching', on),
+        fascias: neighbourhood.filter((p) => FASCIA[p.id]).map((p) => ({ lat: p.lat, lon: p.lon, colour: FASCIA[p.id] })), views: VIEWS, priority: PRIORITY, pinAt: PIN_AT, touch, still, phone, needle, showHint, tip, grouped: () => !!group.kinds,
         isPinned: pinned, wide: () => group.id === 'old-town', tour: TOUR, onFlight, panels, routeState, onPick: (p) => select(p, canvas), onLost: fallback,
         season, evening,
         listBox: () => (list.offsetHeight && !flying && !engaged ? [0, list.offsetTop - stage.offsetTop, list.offsetLeft + list.offsetWidth + 4, stage.offsetHeight] : null),

@@ -119,7 +119,7 @@ export const experiences = [
     match: ['short'],
     title: 'A short walk, from the door',
     season: 'All year',
-    copy: 'The hills start where the neighbourhood ends. Or take the forest path up Mount Tâmpa, three kilometres of easy bends, and ride the cable car down when it runs.',
+    copy: 'Two walks you can do on your own. La Iepure is a park at the edge of the forest, about 20 minutes up the valley. The promenade under Tâmpa follows the old town wall for about a kilometre, and you can reach it on foot over the saddle from Răcădău.',
   },
   {
     id: 'long-walk',

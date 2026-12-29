@@ -40,8 +40,8 @@ export function buildRoutes(routes) {
   const list = routes.map((r) => {
     // even samples along the line, rounded a little at the corners
     const curve = new THREE.CatmullRomCurve3(r.path.map((p) => { const [x, z] = project(...p); return new THREE.Vector3(x, 0, z); }), false, 'centripetal');
-    const n = Math.max(12, Math.ceil(curve.getLength() / STEP)), pts = curve.getSpacedPoints(n);
-    pts.forEach((p) => { p.y = groundY(p.x, p.z) + 0.012; });
+    const n = Math.max(12, Math.ceil(curve.getLength() / (r.short ? 0.008 : STEP))), pts = curve.getSpacedPoints(n);
+    pts.forEach((p) => { p.y = groundY(p.x, p.z) + (r.short ? 0.006 : 0.012); });
     const pos = [], prev = [], next = [], line = [], idx = [];
     let km = 0;
     pts.forEach((p, i) => {
@@ -71,7 +71,7 @@ export function buildRoutes(routes) {
     of: (r) => list.find((l) => l.r === r),
     size(w, h) { res.set(w, h); },
     /** Eases every line to its state. Returns true while something still moves. */
-    update(dt, { dist, winter, calm, state }) {
+    update(dt, { dist, winter, calm, state, hot }) {
       let moving = false;
       const dash = Math.pow(2, Math.round(Math.log2(dist * 0.011)));
       for (const l of list) {
@@ -85,7 +85,7 @@ export function buildRoutes(routes) {
         if (Math.abs(l.goal - l.alpha) > 0.01) moving = true; else l.alpha = l.goal;
         if (l.shown < 1) { l.shown = Math.min(1, l.shown + dt / 2.4); moving = true; }
         l.front.visible = l.alpha > 0.01; l.back.visible = l.front.visible && l.lead;
-        const px = [2, 2.2, 3.2, 4.6][s] * Math.min(1.5, res.y / 850 + 0.15);
+        const px = [2, 2.2, 3.2, 4.6][s] * (l.r === hot ? 1.45 : l.r.short ? 1.2 : 1) * Math.min(1.5, res.y / 850 + 0.15);
         for (const m of [l.front, l.back]) {
           const u = m.material.uniforms;
           u.uWide.value = px * 2; u.uDash.value = l.bike ? dash * 0.55 : dash; u.uShown.value = l.shown;

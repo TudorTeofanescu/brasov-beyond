@@ -47,6 +47,12 @@ export function createEngine(o) {
   scene.add(snowfall);
   const routes = buildRoutes(places.filter((p) => p.path)), hut = buildHut();
   scene.add(routes.group);
+  // The roads in and out come over the wire once the map stands.
+  let roads = null, roadsAsked = null;
+  const fetchRoads = () => (roadsAsked ||= import('./roads.js').then(({ buildRoads }) => {
+    if (gone) return;
+    roads = buildRoads(o.access, stage.querySelector('.world__pins')); roads.size(W, H); scene.add(roads.group); dirty = true; wake();
+  }).catch((err) => console.warn('World map: the roads could not be loaded.', err)));
 
   // --- light: raking sun from the west, cool sky above
   const sun = new THREE.DirectionalLight(0xffffff, 1), sky = new THREE.HemisphereLight(0xffffff, 0x000000, 1), fill = new THREE.DirectionalLight(0x9fb8d8, 0.3);
@@ -92,17 +98,26 @@ export function createEngine(o) {
   // --- pins
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8a548, emissive: 0xc98a2c, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.4 });
   const headGeo = new THREE.SphereGeometry(1, 16, 12), stemGeo = new THREE.CylinderGeometry(1, 0.6, 1, 8).translate(0, 0.5, 0);
-  const pins = places.map((p) => {
-    const at = p.kind === 'home' ? HOME : o.pinAt[p.id];
+  // A short walk has its named pin where it leads, and a second, nameless one a few steps from the door.
+  // Pointed at from the list or the keyboard: only then may a hidden pin come up. Nothing moves under the hand.
+  const isCalled = (q) => !!hover?.far && q.p === hover.p && !q.start;
+  const pins = [...places.map((p) => [p, false]), ...places.filter((p) => p.short && p.pin).map((p) => [p, true])].map(([p, start]) => {
+    const at = start ? doorstep(p.path) : p.pin || (p.kind === 'home' ? HOME : o.pinAt[p.id]);
     const [x, z] = project(...(at || [p.lat, p.lon]));
     const foot = new THREE.Vector3(x, groundY(x, z), z);
     const mat = p.kind === 'bike' ? trail : brass, cabin = p.kind === 'cabin';
     const head = cabin ? hut.make() : new THREE.Mesh(headGeo, mat), stem = new THREE.Mesh(stemGeo, mat);
     scene.add(head, stem);
     const rank = o.priority.indexOf(p.id);
-    return { p, foot, head, stem, cabin, trek: !!p.path, crest: city.obstacles.find((b) => b.id === p.id)?.top, top: new THREE.Vector3(), label: labels.get(p.id), rank: rank < 0 ? (cabin ? 60 : 99) : rank, sx: 0, sy: 0, w: 0, grow: 0, hid: false, blocked: false };
+    return { p, start, foot, head, stem, cabin, trek: !!p.path, crest: city.obstacles.find((b) => b.id === p.id)?.top, top: new THREE.Vector3(), label: start ? null : labels.get(p.id), rank: rank < 0 ? (cabin ? 60 : 99) : rank, sx: 0, sy: 0, w: 0, grow: 0, side: 'up', side0: 'up', team: '', ox: 0, ox1: 0, lead: null, hid: false, blocked: false };
   }).sort((a, b) => a.rank - b.rank);
-  const pinOf = (p) => pins.find((q) => q.p === p);
+  const pinOf = (p) => pins.find((q) => q.p === p && !q.start);
+  /** The point about 45 m along a path, clear of the pin of the house. */
+  function doorstep(path) {
+    let left = 0.045;
+    for (let i = 1; i < path.length; i++) { const a = project(...path[i - 1]), b = project(...path[i]), d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= left) return [0, 1].map((k) => path[i - 1][k] + (path[i][k] - path[i - 1][k]) * left / d); left -= d; }
+    return path[0];
+  }
   let hits = []; // boxes of the markers that can be tapped now
   const nearby = createNearby({ host: stage.querySelector('.world__pins'), items: o.nearby, uniforms: U, onPickable: (l) => { hits = l; } });
   scene.add(nearby.group);
@@ -151,7 +166,7 @@ export function createEngine(o) {
   }
   function fly(to) {
     to.az = near(cam.az, to.az);
-    if (still.matches) { Object.assign(cam, to); Object.assign(goal, to); flight = null; dirty = true; return; }
+    if (still.matches) { Object.assign(cam, to); Object.assign(goal, to); flight = null; for (const q of pins) q.side = q.side0; dirty = true; return; }
     const move = Math.hypot(to.x - cam.x, to.z - cam.z), rise = clamp(move / (0.5 * (cam.dist + to.dist)), 0, 1.6) * 0.42;
     flight = { from: { ...cam }, to, t: 0, len: clamp(1.5 + Math.log2(1 + move / 6) * 0.35, 1.5, 2.8), rise };
     idle = 0; idleT = 0;
@@ -194,7 +209,7 @@ export function createEngine(o) {
 
   // --- pointers. The map is `engaged` once the visitor has clicked or tapped it; until then the page keeps its gestures.
   const active = new Map();
-  let engaged = false, moved = 0, pinch = 0, twist = 0, hover = null, mid = null, hand = '', gesture = '', slide = null, lastMove = 0, lift = 0;
+  let pressed = null, engaged = false, moved = 0, pinch = 0, twist = 0, hover = null, mid = null, hand = '', gesture = '', slide = null, lastMove = 0, lift = 0;
   const rect = () => canvas.getBoundingClientRect();
   const TILT = [[0.06, 20], [0.15, 27], [0.4, 34], [1, 38], [3, 40], [10, 35], [40, 38], [82, 48]];
   /** The height angle that suits a distance: low over the street, higher over the region. */
@@ -231,27 +246,95 @@ export function createEngine(o) {
     if (p) { const q = under(sx, sy), far = d0 * 0.5; goal.x += clamp(p[0] - q[0], -far, far); goal.z += clamp(p[1] - q[1], -far, far); settle(goal); goal.dist = Math.max(goal.dist, Math.min(d0, closest(goal.x, goal.z))); } // leaning down must not carry the place away
     dirty = true;
   }
-  const hit = (e) => {
-    const r = rect(), x = e.clientX - r.left, y = e.clientY - r.top, pad = e.pointerType === 'touch' ? 8 : 1;
-    for (const q of pins) if (q.boxNow && x > q.boxNow[0] - pad && x < q.boxNow[2] + pad && y > q.boxNow[1] - pad && y < q.boxNow[3] + pad) return q;
-    for (const m of hits) if (x > m.box[0] - pad && x < m.box[2] + pad && y > m.box[1] - pad && y < m.box[3] + pad) return m;
-    let best = null, d = e.pointerType === 'touch' ? 30 : 18;
-    for (const q of pins) if (q.on && !q.blocked) { const k = Math.hypot(q.sx - x, q.sy - y); if (k < d) { d = k; best = q; } }
-    if (best) return best;
-    // no pin there: perhaps a route
-    d = e.pointerType === 'touch' ? 20 : 9;
-    for (const l of routes.list) {
+  const REACH = { touch: 24, mouse: 13 }, HEAD = 11;
+  const toBox = (b, x, y) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
+  const toLine = (ax, ay, bx, by, x, y) => { const ux = bx - ax, uy = by - ay, t = ux || uy ? clamp(((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy), 0, 1) : 0; return Math.hypot(ax + ux * t - x, ay + uy * t - y); };
+  /** How far a place on the screen is from a marker. A pin, its name and the thin line between them count as one. */
+  function farFrom(q, x, y) {
+    if (q.box) return hits.includes(q) ? toBox(q.box, x, y) : 1e9;
+    if (!q.on || q.gone || q.grow < 0.3) return 1e9;
+    let d = Math.max(0, Math.hypot(q.sx - x, q.sy - y) - HEAD);
+    if (q.boxNow) { // the name, and the gap between the name and the pin
+      const b = q.boxNow, cx = clamp(q.sx, b[0], b[2]), cy = clamp(q.sy, b[1], b[3]);
+      d = Math.min(d, toBox(b, x, y), toLine(q.sx, q.sy, cx, clamp((b[1] + b[3]) / 2, Math.min(q.sy, cy), Math.max(q.sy, cy)), x, y) - 5);
+      d = Math.max(0, d);
+    }
+    return d;
+  }
+  /** The marker under the hand. `held` is the one already pointed at: it stays until another is clearly closer or the hand is well away. */
+  function markerAt(x, y, touchy, held) {
+    const reach = touchy ? REACH.touch : REACH.mouse;
+    let best = null, d = reach;
+    for (const list of [pins, hits]) for (const q of list) { const k = farFrom(q, x, y); if (k < d) { d = k; best = q; } }
+    if (held && held !== best) { const k = farFrom(held, x, y); if (k <= reach + 7 && !(best && d < k - 6)) return held; }
+    return best;
+  }
+  function lineAt(x, y, touchy, held) {
+    let best = null, d = touchy ? 20 : 8;
+    for (const b of roads?.boxes || []) if (toBox(b.box, x, y) === 0) return { p: b.r, line: [x, y], name: b.text };
+    for (const l of [...routes.list, ...(roads && !glide ? roads.list : [])]) {
       if (!l.front.visible) continue;
-      const jump = Math.max(1, Math.floor(l.pts.length / 90));
-      for (let i = 0; i < l.pts.length; i += jump) {
+      const jump = l.kms ? 1 : Math.max(1, Math.floor(l.pts.length / 90)), edge = held && held.p === l.r ? 4 : 0;
+      let ax = NaN, ay = 0;
+      for (let i = 0; i < l.pts.length; i += jump) { // the distance to each piece of the line, not only to its corners
         tmp.copy(l.pts[i]).project(camera);
-        if (tmp.z > 1) continue;
-        const k = Math.hypot((tmp.x * 0.5 + 0.5) * W - x, (-tmp.y * 0.5 + 0.5) * H - y);
-        if (k < d && !blockedAt(l.pts[i])) { d = k; best = pinOf(l.r); }
+        if (tmp.z > 1) { ax = NaN; continue; }
+        const bx = (tmp.x * 0.5 + 0.5) * W, by = (-tmp.y * 0.5 + 0.5) * H, ux = bx - ax, uy = by - ay;
+        const t = ux || uy ? clamp(((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy), 0, 1) : 0;
+        const k = (Number.isNaN(ax) ? Math.hypot(bx - x, by - y) : Math.hypot(ax + ux * t - x, ay + uy * t - y)) - edge;
+        ax = bx; ay = by;
+        if (k < d && !blockedAt(l.pts[i])) { d = k; best = { p: l.r, line: [x, y], name: l.nameAt?.(i) || '' }; }
       }
     }
     return best;
+  }
+  const hit = (e, held = null) => {
+    const r = rect(), x = e.clientX - r.left, y = e.clientY - r.top, touchy = e.pointerType === 'touch';
+    return markerAt(x, y, touchy, held?.line ? null : held?.key) || lineAt(x, y, touchy, held?.line ? held : null);
   };
+  /** What the mouse or the keyboard points at: { p, key } for a marker, { p, line: [x, y] } on a line, { p, far } from the list. */
+  let aim = null, aiming = 0, leaving = 0;
+  const stay = () => { clearTimeout(leaving); leaving = 0; };
+  function look() {
+    aiming = 0; if (!aim || active.size || gone) return;
+    const q = hit(aim, hover);
+    if (q || !hover) { stay(); point(q); } else leaving ||= setTimeout(() => { leaving = 0; if (aim && !active.size && !gone) point(hit(aim, hover)); }, 140); // a short grace before letting go
+  }
+  function point(q) {
+    if (!q) stay();
+    const line = q?.line ?? null;
+    if (q?.p === hover?.p && !line === !hover?.line && !!q?.far === !!hover?.far && !!q?.start === !!hover?.start && !(line && hover?.line && (line[0] !== hover.line[0] || line[1] !== hover.line[1]))) return;
+    hover = q ? { p: q.p, line, start: !!q.start, far: !!q.far, key: q.far || line ? null : q.boxNow !== undefined || q.box ? q : null, name: q.name } : null;
+    canvas.style.cursor = q ? 'pointer' : glide ? 'move' : ''; dirty = true;
+  }
+  const tipEl = document.createElement('p'), tipName = document.createElement('b'), tipKind = document.createElement('span');
+  tipEl.className = 'world__tip is-off'; tipEl.setAttribute('role', 'tooltip'); tipEl.append(tipName, tipKind); stage.querySelector('.world__pins').append(tipEl);
+  const ringEl = document.createElement('i'); ringEl.className = 'world__ring is-off'; tipEl.before(ringEl);
+  let tipFor = '', tipW = 0, tipH = 0, tipSide = '', names = [];
+  /** A ring round the pin pointed at, and the name of a marker that does not show its own. Neither catches the pointer. */
+  function placeTip() {
+    let at = null, gap = 14, ring = null;
+    if (hover && !glide) {
+      const m = nearby.of(hover.p);
+      if (hover.line) at = hover.line;
+      else if (m) { if (m.state === 'glyph') { at = [m.tx, m.ty + 23]; gap = 22; } }
+      else { const q = pins.find((k) => k.p === hover.p && k.start === hover.start); if (q?.on && !q.gone) { ring = q; if (!q.boxNow) at = [q.sx, q.sy]; } }
+    }
+    ringEl.classList.toggle('is-off', !ring);
+    if (ring) ringEl.style.transform = `translate(${(ring.sx - 15).toFixed(1)}px, ${(ring.sy - 15).toFixed(1)}px)`;
+    tipEl.classList.toggle('is-off', !at);
+    if (!at) { tipFor = ''; return; }
+    const [a, b] = o.tip(hover.p, hover.name), id = `${hover.p.id}|${hover.start}|${a}`;
+    if (tipFor !== id) { tipFor = id; tipName.textContent = a; tipKind.textContent = hover.start ? `${b}, starts here` : b; tipW = tipEl.offsetWidth; tipH = tipEl.offsetHeight; tipSide = ''; }
+    const spot = (s) => { const x = s === 'left' ? at[0] - gap - tipW : s === 'right' ? at[0] + gap : clamp(at[0] - tipW / 2, 6, Math.max(6, W - tipW - 6)), y = s === 'up' ? at[1] - gap - tipH : s === 'down' ? at[1] + gap + 8 : clamp(at[1] - tipH / 2, 6, H - tipH - 6); return [x, y, x + tipW, y + tipH]; };
+    // The side that covers the least of the other names, chosen once and kept.
+    if (!tipSide || spot(tipSide).some((v, i) => (i % 2 ? v < 2 || v > H - 2 : v < 2 || v > W - 2))) {
+      let least = 1e9;
+      for (const s of ['up', 'right', 'left', 'down']) { const q = spot(s); let c = q[0] < 4 || q[2] > W - 4 || q[1] < 4 || q[3] > H - 4 ? 1e6 : 0; for (const n of names) c += Math.max(0, Math.min(q[2], n[2]) - Math.max(q[0], n[0])) * Math.max(0, Math.min(q[3], n[3]) - Math.max(q[1], n[1])); if (c < least) { least = c; tipSide = s; } }
+    }
+    const [x, y] = spot(tipSide);
+    tipEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
   const on = (t, ev, f, opt) => { t.addEventListener(ev, f, opt); offs.push(() => t.removeEventListener(ev, f, opt)); };
   const offs = [];
   const centre = () => { const a = [...active.values()]; return a.reduce((s, p) => ({ x: s.x + p.x / a.length, y: s.y + p.y / a.length }), { x: 0, y: 0 }); };
@@ -259,6 +342,7 @@ export function createEngine(o) {
   const local = (p) => { const r = rect(); return [p.x - r.left, p.y - r.top]; };
   const spread = () => { const a = [...active.values()]; return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
   on(canvas, 'pointerdown', (e) => {
+    pressed = hover; aim = null; stay(); // the marker stays pointed at until the hand really drags
     active.set(e.pointerId, { x: e.clientX, y: e.clientY });
     for (const p of active.values()) { p.x0 = p.x; p.y0 = p.y; }
     if (active.size === 1) moved = 0;
@@ -275,7 +359,7 @@ export function createEngine(o) {
   on(canvas, 'pointermove', (e) => {
     const a = active.get(e.pointerId);
     if (!a) {
-      if (e.pointerType === 'mouse') { const q = hit(e); if (q !== hover && q?.p !== hover?.p) { hover = q; canvas.style.cursor = q ? 'pointer' : ''; dirty = true; } }
+      if (e.pointerType === 'mouse' && !glide) { aim = { clientX: e.clientX, clientY: e.clientY, pointerType: 'mouse' }; aiming ||= requestAnimationFrame(look); } // once a frame at most
       return;
     }
     const before = [a.x, a.y], dx = e.clientX - a.x, dy = e.clientY - a.y;
@@ -300,13 +384,14 @@ export function createEngine(o) {
     }
     if (e.pointerType === 'touch' && !engaged) { if (moved > 14) o.showHint('Tap the map to explore it'); return; }
     if (moved < 4) return;
+    if (hover) { pressed = null; point(null); }
     if (hand === 'turn') turn(dx, dy); else pan(local({ x: before[0], y: before[1] }), local(a));
   });
   const up = (e) => {
     if (!active.delete(e.pointerId)) return;
     stick = null;
     if (e.type === 'pointerup' && active.size === 0 && moved < 8 && e.button !== 2) {
-      const q = hit(e); if (e.pointerType === 'touch' && !engaged && !glide) o.onEngage(true); if (q) o.onPick(q.p);
+      const q = hit(e, pressed); if (e.pointerType === 'touch' && !engaged && !glide) o.onEngage(true); if (q) o.onPick(q.p);
     }
     if (active.size === 0) { held = false; canvas.classList.remove('is-held'); if (performance.now() - lastMove > 70 || still.matches) slide = null; }
     pinch = spread(); twist = angle(); mid = centre(); if (active.size) { moved = 99; slide = null; }
@@ -314,7 +399,7 @@ export function createEngine(o) {
   on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up);
   // One finger belongs to the page until the map is engaged. With two fingers the map keeps the gesture.
   on(canvas, 'touchmove', (e) => { if ((glide || engaged || e.touches.length > 1) && e.cancelable) e.preventDefault(); }, { passive: false });
-  on(stage, 'pointerleave', (e) => { if (e.pointerType === 'mouse' && hover) { hover = null; dirty = true; } });
+  on(canvas, 'pointerleave', (e) => { if (e.pointerType === 'mouse' && !active.size) { aim = null; point(null); } });
   on(stage, 'wheel', (e) => {
     if (e.target.closest?.('.world__card')) return;
     if (!glide && !engaged && !e.ctrlKey) { if (Math.abs(e.deltaY) > 3) o.showHint('Click the map first, then scroll to zoom'); return; }
@@ -355,7 +440,7 @@ export function createEngine(o) {
     camera.aspect = W / H;
     camera.fov = W < H ? 38 : 30;
     U.uPx.value = H * renderer.getPixelRatio();
-    routes.size(W, H);
+    routes.size(W, H); roads?.size(W, H);
     dirty = true;
     for (const q of pins) q.w = 0;
   }
@@ -431,49 +516,131 @@ export function createEngine(o) {
     heaven.set(Math.max(air, 0.55 * detail * (1 - smooth(0.35, 0.8, cam.el)), quarterOn * (1 - smooth(0.3, 0.9, cam.dist))), eye); plinth.visible = air < 0.5;
     if (glide) focusShadow(glide.x + Math.sin(glide.head) * 0.9, glide.z - Math.cos(glide.head) * 0.9, clamp((glide.y - groundY(glide.x, glide.z)) * 2.4 + 1.6, 1.8, 8)); else focusShadow(cam.x - Math.sin(cam.az) * cam.dist * 0.35, cam.z + Math.cos(cam.az) * cam.dist * 0.35, Math.max(0.16, cam.dist * (cam.dist < 0.6 ? 1.5 : 0.85)));
   }
+  // --- pins that stand close together form a team: their names go to different sides, by a fixed rule
+  const AROUND = ['', '-up', '-down', '-low', '-high'], L = AROUND.map((s) => `left${s}`), RR = AROUND.map((s) => `right${s}`), SIDES = ['up', 'left', 'right', 'down', ...L.slice(1), ...RR.slice(1)], STEP = { up: -36, down: 36, low: 76, high: -76 }, UP = new THREE.Vector3(0, 1, 0), ahead = new THREE.Vector3();
+  /** Places to try for a name: where it is, then its own side, so that the lines of two neighbours do not cross. */
+  const tries = (q) => [q.side, ...(!q.team || !q.side0 ? SIDES : q.side0[0] === 'l' ? [...L, 'up', 'down', ...RR] : q.side0[0] === 'r' ? [...RR, 'up', 'down', ...L] : [q.side0, ...SIDES])];
+  const FAN = [[], ['up'], ['left', 'right'], ['left', 'up', 'right'], ['left', 'up', 'down', 'right']], ROUND_HOME = [[], ['left'], ['left', 'right'], ['left', 'down', 'right']];
+  const bonds = new Set(), ranks = new Map(); let teams = [];
+  function teamUp() {
+    const list = pins.filter((q) => q.shows && !q.start && !q.out && !q.blocked && q.bx > -60 && q.bx < W + 60).sort((a, b) => (a.p.id < b.p.id ? -1 : 1));
+    const root = new Map(list.map((q) => [q, q])), top = (q) => { while (root.get(q) !== q) q = root.get(q); return q; };
+    list.forEach((a, i) => { for (let j = i + 1; j < list.length; j++) { // they join at 44 px and part at 62, so that a slow zoom does not waver
+      const b = list[j], id = `${a.p.id}|${b.p.id}`, d = Math.hypot(a.bx - b.bx, a.sy - b.sy);
+      if (d < (bonds.has(id) ? 62 : 44)) { bonds.add(id); root.set(top(b), top(a)); } else bonds.delete(id);
+    } });
+    const all = new Map(); for (const q of list) { const t = top(q); all.has(t) ? all.get(t).push(q) : all.set(t, [q]); }
+    teams = [...all.values()].filter((t) => t.length > 1);
+    const inTeam = new Set(teams.flat());
+    for (const q of pins) if (!inTeam.has(q)) { if (q.team) q.side = q.side0 = 'up'; q.team = ''; q.ox1 = 0; }
+    for (const t of teams) {
+      const key = t.map((q) => q.p.id).join('|');
+      // From left to right as they stand; those on one spot by their id. The order holds until two have clearly changed places.
+      let order = ranks.get(key);
+      if (!order || order.some((q, i) => i && order[i - 1].bx - q.bx > 16)) { order = [...t].sort((a, b) => (Math.abs(a.bx - b.bx) > 12 ? a.bx - b.bx : a.p.id < b.p.id ? -1 : 1)); ranks.set(key, order); for (const q of t) q.team = ''; }
+      const home = order.find((q) => q.p.kind === 'home'), rest = order.filter((q) => q !== home), sides = (home ? ROUND_HOME : FAN)[Math.min(rest.length, home ? 3 : 4)];
+      if (home) { home.team = key; home.side = home.side0 = 'up'; home.ox1 = 0; }
+      rest.forEach((q, i) => { if (q.team !== key) { q.team = key; q.side = q.side0 = home && rest.length === 1 ? (q.bx > home.bx ? 'right' : 'left') : sides[i] || 'up'; } });
+      // Heads that would cover each other keep 24 px apart.
+      let x = -1e9; const goal = order.map((q) => (x = Math.max(q.bx, order.some((r) => r !== q && Math.hypot(r.bx - q.bx, r.sy - q.sy) < 24) ? x + 24 : q.bx)));
+      const drift = home ? home.bx - goal[order.indexOf(home)] : goal.reduce((s, g, i) => s + order[i].bx - g, 0) / order.length;
+      order.forEach((q, i) => { q.ox1 = q.cabin ? 0 : clamp(goal[i] + (goal.some((g, k) => Math.abs(g - order[k].bx) > 0.5) ? drift : 0) - q.bx, -40, 40); });
+    }
+  }
+  function nameBox(q, side, big) {
+    const half = q.w / 2 + 6;
+    if (/left|right/.test(side)) { // straight to one side, or a step up or down from there
+      const y = q.sy + (STEP[side.split('-')[1]] || 0), a = q.sx + 24, b = q.sx - 24;
+      return side[0] === 'l' ? [b - 2 * half, y - 18, b, y + 18] : [a, y - 18, a + 2 * half, y + 18];
+    }
+    const x = clamp(q.sx, half + 2, W - half - 2);
+    if (side === 'down') return [x - half, q.sy + 34, x + half, q.sy + 70];
+    const y = q.sy - (big ? 18 : 14) - (q.team ? 8 : 0); return [x - half, y - 33, x + half, y + (q.team ? 3 : 7)];
+  }
+  /** The thin line from a pin to its name, where the name stands to one side. */
+  function drawLead(q, box) {
+    if (!box || (!q.team && q.side === 'up')) { if (q.lead && !q.lead.hidden) q.lead.hidden = true; return; }
+    if (!q.lead) { q.lead = document.createElement('i'); q.lead.className = 'world__lead'; q.label.before(q.lead); }
+    const side = q.side, bx = side[0] === 'l' ? box[2] - 6 : side[0] === 'r' ? box[0] + 6 : q.sx, by = side === 'up' ? box[3] - 3 : side === 'down' ? box[1] + 3 : (box[1] + box[3]) / 2, l = Math.hypot(bx - q.sx, by - q.sy);
+    q.lead.hidden = false; q.lead.style.width = `${Math.max(0, l - 7).toFixed(1)}px`;
+    const a = Math.atan2(by - q.sy, bx - q.sx); q.lead.style.transform = `translate(${(q.sx + Math.cos(a) * 7).toFixed(1)}px, ${(q.sy + Math.sin(a) * 7).toFixed(1)}px) rotate(${a.toFixed(3)}rad)`;
+  }
   function placePins(slow) {
     const taken = [];
     const card = current && !phone() ? W - 400 : Infinity;
-    const side = phone() ? null : o.listBox(); // the list of places lies over the model
-    if (side) taken.push(side);
+    const side0 = phone() ? null : o.listBox(); // the list of places lies over the model
+    if (side0) taken.push(side0);
     for (const b of o.panels()) taken.push(b); // buttons that lie over the model
-    // The chosen place first, then home, then far away the well-known names and close by the nearest; a label that shows keeps its place.
-    const score = (q) => (q.p === current || q === hover ? -1e3 : 0) + (q.p.kind === 'home' && !glide ? -500 : 0) + (detail > 0.5 || glide ? eye.distanceTo(q.foot) * 10 * (q.p.near ? 1 : 1.25) : q.rank) - (q.hid ? 0 : 1.2);
-    for (const q of pins) q.score = score(q);
-    const order = [...pins].sort((a, b) => a.score - b.score);
-    for (const q of order) {
-      const d = eye.distanceTo(q.foot);
-      q.on = q.p === current || q === hover || (glide ? !q.trek && d < (q.p.near ? 2.4 : 11) : o.isPinned(q.p) && (!q.p.near || (detail > 0.5 && d < (o.wide() ? 6 : 3.4))));
-      const isHome = q.p.kind === 'home', big = q.p === current || q === hover || isHome;
-      q.grow += ((q.on ? 1 : 0) - q.grow) * (still.matches ? 1 : 0.14);
-      const k = Math.max(d, 0.25) * (W < H ? 0.95 : 0.75) * q.grow, tall = Math.max(k * (big ? 0.062 : 0.042), detail > 0.5 && q.crest ? (q.crest - q.foot.y + 0.012) * q.grow : 0);
+    // Where every pin stands. Nothing here depends on what is pointed at, so nothing moves under the hand.
+    const calm = still.matches;
+    for (const q of pins) {
+      const d = (q.d = eye.distanceTo(q.foot)), isHome = q.p.kind === 'home', big = q.p === current || isHome;
+      q.shows = q.p === current || (glide ? !q.trek && d < (q.p.near ? 2.4 : 11) : o.isPinned(q.p) && (!q.p.near || (detail > 0.5 && d < (o.wide() ? 6 : 3.4))) && (!q.p.short || o.grouped() || d < 5) && (!q.start || d < 5));
+      q.on = q.shows || isCalled(q);
+      q.grow += ((q.on ? 1 : 0) - q.grow) * (calm ? 1 : 0.14); if (Math.abs((q.on ? 1 : 0) - q.grow) < 0.004) q.grow = q.on ? 1 : 0;
+      const k = (q.k = Math.max(d, 0.25) * (W < H ? 0.95 : 0.75) * q.grow), tall = Math.max(k * (big ? 0.062 : 0.042), detail > 0.5 && q.crest ? (q.crest - q.foot.y + 0.012) * q.grow : 0);
       q.top.copy(q.foot); q.top.y += tall;
+      if (q.cabin) q.top.y = q.foot.y + k * (big ? 0.040 : 0.030) * 1.35;
+      tmp.copy(q.top).project(camera);
+      q.bx = (tmp.x * 0.5 + 0.5) * W; q.sy = (-tmp.y * 0.5 + 0.5) * H; q.out = tmp.z > 1;
+      if (slow) q.blocked = !isHome && q.p !== current && blockedAt(q.top);
+    }
+    teamUp();
+    for (const q of pins) { // pins that stand on one spot part a little, each with its own head
+      const big = q.p === current || q.p.kind === 'home';
+      q.ox += (q.ox1 - q.ox) * (calm ? 1 : 0.2); if (Math.abs(q.ox1 - q.ox) < 0.3) q.ox = q.ox1;
+      if (q.ox) { // the head slides sideways on the screen; its foot stays where the place is
+        const reach = tmp.copy(q.top).sub(eye).dot(ahead.set(0, 0, -1).transformDirection(camera.matrixWorld)), px = (2 * reach * Math.tan((camera.fov * RAD) / 2)) / H;
+        q.top.addScaledVector(ahead.set(1, 0, 0).transformDirection(camera.matrixWorld), q.ox * px);
+      }
+      q.sx = q.bx + q.ox;
       q.head.visible = q.stem.visible = q.grow > 0.02;
       if (q.cabin) { // the hut stands on the ground and turns its lit gable to the viewer
-        const w = k * (big ? 0.030 : 0.022);
-        q.top.y = q.foot.y + w * 1.35; q.stem.visible = false;
-        q.head.position.copy(q.foot); q.head.scale.setScalar(w); q.head.rotation.y = Math.PI - cam.az + 0.35;
-      } else { q.head.position.copy(q.top); q.head.scale.setScalar(k * (big ? 0.0078 : 0.0056) * (q.trek ? 0.85 : 1)); }
-      q.stem.position.copy(q.foot); q.stem.scale.set(k * 0.0011, tall, k * 0.0011);
-      tmp.copy(q.top).project(camera);
-      q.sx = (tmp.x * 0.5 + 0.5) * W; q.sy = (-tmp.y * 0.5 + 0.5) * H;
-      const out = tmp.z > 1 || q.sx < 4 || q.sx > W - 4 || q.sy < (q.p === current ? 34 : 48) || q.sy > H - 4;
-      if (slow) q.blocked = !isHome && q.p !== current && blockedAt(q.top);
-      if (!q.w) q.w = q.label.offsetWidth || 90;
-      const half = q.w / 2 + 6, x = clamp(q.sx, half + 2, W - half - 2), y = q.sy - (big ? 15 : 12);
-      const box = [x - half, y - 29, x + half, y + 7];
-      const clash = !(isHome && !current?.path && !glide) && q.p !== current && taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
-      const hide = !q.on || out || clash || (side && box[0] < side[2] && box[3] > side[1]) || q.blocked || x > card;
-      if (!hide) taken.push(box); q.boxNow = hide ? null : box;
-      if (q.hid !== hide) { q.hid = hide; q.label.classList.toggle('is-off', hide); }
-      q.label.classList.toggle('is-current', q.p === current || q === hover);
-      if (!hide) q.label.style.transform = `translate(${Math.round(x - q.w / 2)}px, ${Math.round(y - 26)}px)`;
-      if (!hide) { const f = glide ? clamp(1.25 - d / (q.p.near ? 2.4 : 11), 0.35, 1) : 1; if (f !== q.fade) q.label.style.opacity = f === 1 ? '' : f.toFixed(2); q.fade = f; } else if (q.fade !== 1) { q.label.style.opacity = ''; q.fade = 1; }
+        const w = q.k * (big ? 0.040 : 0.030);
+        q.stem.visible = false;
+        q.head.position.copy(q.top); q.head.position.y -= w * 1.35; q.head.scale.setScalar(w); q.head.rotation.y = Math.PI - cam.az + 0.35;
+      } else { q.head.position.copy(q.top); q.head.scale.setScalar(q.k * (big ? 0.0105 : 0.0076) * (q.start ? 0.7 : q.p.short ? 1.1 : q.trek ? 0.85 : 1)); }
+      const long = ahead.copy(q.top).sub(q.foot).length();
+      q.stem.position.copy(q.foot); q.stem.scale.set(q.k * 0.0014, long, q.k * 0.0014); q.stem.quaternion.setFromUnitVectors(UP, ahead.normalize());
+      const out = q.out || q.sx < 4 || q.sx > W - 4 || q.sy < (q.p === current ? 34 : 48) || q.sy > H - 4;
+      q.gone = out || q.blocked; q.outside = out;
     }
+    // The chosen place first, then home, then far away the well-known names and close by the main places and the nearest; a label that shows keeps its place.
+    const score = (q) => (q.p === current ? -1e3 : 0) + (q.p.kind === 'home' && !glide ? -500 : 0) + (detail > 0.5 || glide ? q.d * 10 * (q.p.near ? 1 : 1.25) - (q.p.near || glide || q.d > 6 ? 0 : 100) : q.rank) - (q.hid ? 0 : 1.2);
+    for (const q of pins) q.score = score(q);
+    for (const t of teams) { const best = Math.min(...t.map((q) => q.score)); t.forEach((q, i) => { if (q.score > -400) q.score = Math.max(best, -300) + i * 0.001; }); } // neighbours are named together
+    const heads = pins.filter((q) => q.on && !q.gone && !q.start), order = [...pins].sort((a, b) => a.score - b.score);
+    for (const q of order) {
+      if (q.start) { q.boxNow = null; continue; }
+      const isHome = q.p.kind === 'home', big = q.p === current || isHome, sure = q.p === current || (isHome && !current?.path && !glide);
+      if (!q.w) q.w = q.label.offsetWidth || 90;
+      let box = null;
+      // A main place that finds no free spot may cover the head of a lesser pin outside its team.
+      if (q.shows && !q.gone) for (const strict of q.team && !q.p.near ? [true, false] : [true]) if (!box) for (const side of sure && !q.team ? ['up'] : tries(q)) {
+        const b = nameBox(q, side, big), hidden = (side !== 'up' && (b[0] < 4 || b[2] > W - 4 || b[1] < 4 || b[3] > H - 4)) || (side0 && b[0] < side0[2] && b[3] > side0[1]) || q.sx > card || b[2] > card + 40;
+        if (hidden || (!(sure && side === q.side) && (taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]) || (heads.some((t) => t !== q && (strict || !t.p.near || t.team === q.team) && t.sx > b[0] - 6 && t.sx < b[2] + 6 && t.sy > b[1] - 6 && t.sy < b[3] + 6))))) continue;
+        box = b; q.side = side; break;
+      }
+      const hide = !box;
+      if (!hide) taken.push(box); q.boxNow = box;
+      if (q.hid !== hide) { q.hid = hide; q.label.classList.toggle('is-off', hide); }
+      q.label.classList.toggle('is-current', q.p === current); q.label.classList.toggle('is-hover', hover?.p === q.p && !hover.line && !hover.start);
+      if (!hide) q.label.style.transform = `translate(${Math.round(box[0] + 6)}px, ${Math.round(box[1] + 3)}px)`;
+      drawLead(q, box);
+      if (!hide) { const f = glide ? clamp(1.25 - q.d / (q.p.near ? 2.4 : 11), 0.35, 1) : 1; if (f !== q.fade) q.label.style.opacity = f === 1 ? '' : f.toFixed(2); q.fade = f; } else if (q.fade !== 1) { q.label.style.opacity = ''; q.fade = 1; }
+    }
+    names = taken.slice();
     if (current && !phone()) taken.push([W - 384, 0, W, H]);
-    nearby.place({ camera, eye, W, H, dist: glide ? 0.9 : cam.dist, quarter: quarterOn, topAt: roofAt, slow, current, walk: current?.kind === 'home', active: glide ? () => false : o.isNear, wide: o.nearWide(),
+    nearby.place({ camera, eye, W, H, dist: glide ? 0.9 : cam.dist, quarter: quarterOn, topAt: roofAt, slow, current, hovered: hover && !hover.line ? hover.p : null, called: hover?.far ? hover.p : null, walk: current?.kind === 'home', active: glide ? () => false : o.isNear, wide: o.nearWide(),
       blocked: (v, houses) => blockedAt(v) || (houses && hiddenByHouse(v)) }, taken);
+    roads?.place({ camera, W, H, dist: cam.dist, slow, state: roadState, blocked: blockedAt, hush: !!glide }, taken);
+    names = taken.slice(side0 ? 1 : 0); placeTip();
+    if (slow && !stage.querySelector('.world__pins [tabindex="0"]:not(.is-off)')) { // one marker takes the Tab key
+      const b = stage.querySelector('.world__pin:not(.is-off), .world__mark:not(.is-off)');
+      if (b) { stage.querySelectorAll('.world__pins [tabindex="0"]').forEach((n) => { n.tabIndex = -1; }); b.tabIndex = 0; }
+    }
   }
+  const roadState = (r) => (r === current ? 3 : glide ? 0 : o.roadState(r));
   const hiddenByHouse = (v) => { if (quarterOn < 0.5) return false; const d = Math.hypot(v.x - eye.x, v.z - eye.z), n = Math.min(60, Math.ceil(d / 0.006)); for (let i = 1; i < n - 1; i++) { const t = i / n, h2 = roofAt(eye.x + (v.x - eye.x) * t, eye.z + (v.z - eye.z) * t); if (h2 > eye.y + (v.y - eye.y) * t) return true; } return false; };
   let mode = '', slow = 16, frames = 0, ratio = renderer.getPixelRatio();
   const test = { on: false, dry: false }; // stepping by hand, for tests on machines too slow to play
@@ -504,13 +671,13 @@ export function createEngine(o) {
       const k = ease(flight.t), { from, to } = flight;
       for (const a of ['x', 'y', 'z', 'az', 'el']) cam[a] = from[a] + (to[a] - from[a]) * k;
       cam.dist = Math.exp(Math.log(from.dist) * (1 - k) + Math.log(to.dist) * k + Math.sin(Math.PI * k) * flight.rise);
-      if (flight.t === 1) { flight = null; idle = 2; }
+      if (flight.t === 1) { flight = null; idle = 2; for (const q of pins) q.side = q.side0; } // once there, each name takes its best place
       Object.assign(goal, cam);
     } else {
       idle += dt;
       if (walking.size) stride(dt);
       if (slide && !held) { shiftBy(slide.x * dt, slide.z * dt); cam.x = goal.x; cam.z = goal.z; const f = Math.exp(-dt * 5); slide.x *= f; slide.z *= f; if (Math.hypot(slide.x, slide.z) < goal.dist * 0.01) slide = null; }
-      if (!held && !engaged && idle > 3.5 && !calm && cam.dist > 0.6) { idleT += dt; goal.az += dt * 0.024 * Math.cos(idleT * 0.075) * Math.min(1, idleT / 2); }
+      if (!held && !engaged && !hover && idle > 3.5 && !calm && cam.dist > 0.6) { idleT += dt; goal.az += dt * 0.024 * Math.cos(idleT * 0.075) * Math.min(1, idleT / 2); }
       const k = calm ? 1 : 1 - Math.exp(-dt * 9);
       for (const a of ['x', 'y', 'z', 'az', 'el', 'dist']) cam[a] += (goal[a] - cam[a]) * k;
     }
@@ -518,7 +685,9 @@ export function createEngine(o) {
     shiftX += (wantX - shiftX) * sk; shiftY += (wantY - shiftY) * sk;
     if (arc && arcMat.uniforms.uA.value < 1) arcMat.uniforms.uA.value = Math.min(1, arcMat.uniforms.uA.value + dt / 2);
 
-    if (routes.update(dt, { dist: cam.dist, winter: U.uSnow.value, calm, state: (r) => (r === current ? 3 : o.routeState(r)) }) && mode === '') mode = 'routes';
+    if (routes.update(dt, { dist: cam.dist, winter: U.uSnow.value, calm, state: (r) => (r === current ? 3 : o.routeState(r)), hot: hover?.p }) && mode === '') mode = 'routes';
+
+    if (roads?.update(dt, { dist: cam.dist, calm, state: roadState, hot: hover?.p }) && mode === '') mode = 'roads';
 
     if (glide) placeGlider(dt); else placeCamera(dt);
     tendQuarter(dt, calm);
@@ -534,12 +703,23 @@ export function createEngine(o) {
   const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen && engaged) o.onEngage(false); if (seen) { wake(); if (!opened) { opened = true; api.show('start'); } } });
   let opened = false;
   io.observe(stage);
+  const roadTimer = setTimeout(fetchRoads, 900);
   on(document, 'visibilitychange', wake);
 
   const stopFlightSoft = () => { idle = 0; idleT = 0; };
   const api = {
     go(p) {
-      api.land(); current = p; opened = true; slide = null;
+      aim = null; point(null); api.land(); current = p; opened = true; slide = null;
+      if (o.access.includes(p)) { // a road: the whole of it in view
+        drawArc(null); wantX = phone() ? 0 : W > 1000 ? 25 : 190; wantY = phone() ? stage.querySelector('.world__card').offsetHeight / 2 : 0; dirty = true;
+        fetchRoads().then(() => {
+          const parts = roads?.of(p); if (current !== p || !parts?.length) return;
+          const box = parts.reduce((b, l) => b.union(l.box), new THREE.Box3()), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), v = views[p.id];
+          const az = (v?.az ?? 20) * RAD, wide = Math.abs(Math.cos(az)) * size.x + Math.abs(Math.sin(az)) * size.z, deep = Math.abs(Math.sin(az)) * size.x + Math.abs(Math.cos(az)) * size.z;
+          fly({ x: c.x, z: c.z, y: c.y, az, el: (v?.el ?? 46) * RAD, dist: clamp(Math.max(wide * (phone() ? 3.6 : 2.15), deep * (phone() ? 3.5 : 2.25)), 2.4, 80) }); wake();
+        });
+        return;
+      }
       const m = nearby.of(p);
       if (m) { // an everyday place: come down to it, from the side the visitor already looks from
         const v = views[p.id], dist = Math.max(closest(m.x, m.z), v?.dist ?? { church: 0.24, cross: 0.26, park: 0.42, shop: 0.24, fair: 0.24 }[p.kind] ?? 0.2) * (phone() ? 1.3 : 1);
@@ -550,12 +730,12 @@ export function createEngine(o) {
       const q = pinOf(p);
       const v = q.trek ? viewForRoute(routes.of(p)) : viewFor(views[p.id] ? p.id : p.near ? 'near' : p.kind === 'market' || p.kind === 'oldtown' ? 'oldtown' : 'fallback', q.foot);
       fly(v); drawArc(q, v.dist);
-      if (phone()) { wantX = 0; wantY = stage.querySelector('.world__card').offsetHeight / 2; } else { wantX = W > 1000 ? 25 : 190; wantY = 0; }
+      if (phone()) { wantX = 0; wantY = stage.querySelector('.world__card').offsetHeight / 2 - (p.short ? 34 : 0); } else { wantX = W > 1000 ? 25 : 190; wantY = 0; }
       dirty = true;
     },
     release() { current = null; drawArc(null); wantX = W > 1000 ? -110 : 0; wantY = 0; dirty = true; },
     show(key) {
-      api.land();
+      aim = null; point(null); api.land();
       wantX = W > 1000 ? -110 : 0; wantY = 0; opened = true;
       fly(viewFor(phone() && views[`${key}Phone`] ? `${key}Phone` : key));
     },
@@ -566,7 +746,7 @@ export function createEngine(o) {
         const c = camera.position, over = cam.dist > 7; // from far away, begin above the home valley
         const head = cam.az + Math.PI;
         if (over) { const [x, z] = project(45.6335, 25.6235); glider.state.throttle = 0.42; glider.place(x, groundY(x, z) + 1.05, z, -1.2, -0.02); } else { glider.state.throttle = 0.3; glider.place(c.x, Math.max(Math.min(c.y, 2.4), groundY(c.x, c.z) + 0.5), c.z, head, -0.05); /* from the street, begin well clear of roofs and trees */ }
-        glide = glider.state; eyeNow.on = 0; wantX = wantY = shiftX = shiftY = 0; opened = true;
+        point(null); glide = glider.state; eyeNow.on = 0; wantX = wantY = shiftX = shiftY = 0; opened = true;
         canvas.style.touchAction = 'none'; canvas.style.cursor = 'move'; held = false; active.clear();
       }
       const on = glider.auto(auto && !still.matches);
@@ -579,12 +759,14 @@ export function createEngine(o) {
     },
     /** The visitor takes hold of the map, or gives the page its gestures back. */
     engage(v) { engaged = v; if (!glide) canvas.style.touchAction = v ? 'none' : ''; if (v) { stopFlightSoft(); } else { walking.clear(); slide = null; held = false; } dirty = true; },
+    /** Points at a place from outside the picture (the list, the keyboard). */
+    point(p) { if (!glide) { aim = null; point(p ? { p, far: true } : null); wake(); } },
     zoom(f) { zoom(f); },
     north() { if (glide) return; stopFlight(); goal.az = near(cam.az, Math.PI); goal.el = tiltFor(goal.dist); if (still.matches) Object.assign(cam, goal); dirty = true; wake(); },
     throttle(v) { if (glide) { handOn(); glide.throttle = clamp(v, 0, 1); } },
     /** For tests: the parts, and `tick`, which plays n steps without drawing and then draws one picture. */
     debug: {
-      get glide() { return glide; }, get detail() { return detail; }, get quarter() { return quarter; }, get quarterOn() { return quarterOn; }, get engaged() { return engaged; }, get lift() { return lift; }, glider, cam, goal, camera, renderer, city, nearby, zoom, pan, turn, floorAt, closest, under, groundY, BOUNDS, U,
+      get glide() { return glide; }, get detail() { return detail; }, get quarter() { return quarter; }, get quarterOn() { return quarterOn; }, get engaged() { return engaged; }, get lift() { return lift; }, get hover() { return hover?.p.id ?? null; }, get onLine() { return !!hover?.line; }, get roads() { return roads; }, pins: () => pins.map((q) => [q.p.id, q.on, Math.round(q.sx * 2) / 2, Math.round(q.sy * 2) / 2, q.side, q.start]), get hovered() { return hover?.line ? hover.p.id : null; }, glider, cam, goal, camera, renderer, city, nearby, zoom, pan, turn, floorAt, closest, under, groundY, BOUNDS, U,
       tick(dt = 0.05, n = 1) {
         test.on = true; cancelAnimationFrame(raf);
         for (let i = 0; i < n; i++) { test.dry = i < n - 1; last = performance.now() - dt * 1000; dirty = true; frame(performance.now()); }
@@ -593,7 +775,7 @@ export function createEngine(o) {
     setSeason(s) { goalMood.snow = s === 'winter' ? 1 : 0; dirty = true; },
     setEvening(v) { goalMood.eve = v; dirty = true; },
     dispose() {
-      gone = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); offs.forEach((f) => f());
+      gone = true; clearTimeout(roadTimer); stay(); cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); offs.forEach((f) => f());
       scene.traverse((n) => {
         n.geometry?.dispose();
         for (const m of [].concat(n.material || [])) { m.map?.dispose(); m.dispose(); }

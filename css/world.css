@@ -49,11 +49,27 @@
 .world__pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .9s ease-out .4s; }
 .world__stage.is-ready .world__pins { opacity: 1; }
 .world__pin {
-  position: absolute; left: 0; top: 0; height: 26px; padding: 0 .5rem; border: 0; background: rgb(13 21 19 / .8); border-radius: 2px;
-  font-size: .8125rem; font-weight: 500; letter-spacing: .005em; line-height: 26px; white-space: nowrap; -webkit-font-smoothing: antialiased; pointer-events: none; will-change: transform; transition: opacity .3s, color .3s, background-color .3s;
+  position: absolute; left: 0; top: 0; height: 30px; padding: 0 .6rem; border: 0; background: rgb(13 21 19 / .8); border-radius: 2px;
+  font-size: .9375rem; font-weight: 500; letter-spacing: .005em; line-height: 30px; white-space: nowrap; -webkit-font-smoothing: antialiased; pointer-events: none; will-change: transform; transition: opacity .3s, color .3s, background-color .3s;
 }
 .world .world__pin:hover, .world .world__pin.is-current { color: var(--w-brass); }
 .world__pin.is-current { background: var(--w-ink); }
+.world .world__pin.is-hover { color: var(--w-brass); background: var(--w-ink); box-shadow: inset 0 0 0 1px var(--w-brass); z-index: 3; }
+.world .world__pin.world__pin--home.is-hover { background: var(--w-snow); color: var(--w-ink); }
+/* the ring round the pin pointed at, and the line from a pin to a name at its side: neither catches the pointer */
+.world__ring { position: absolute; left: 0; top: 0; width: 30px; height: 30px; border: 2px solid var(--w-brass); border-radius: 50%; box-shadow: 0 0 0 1px rgb(13 21 19 / .7), inset 0 0 0 1px rgb(13 21 19 / .5); pointer-events: none; will-change: transform; }
+.world__ring.is-off { visibility: hidden; }
+.world__lead { position: absolute; left: 0; top: 0; height: 1.5px; margin-top: -.75px; background: var(--w-snow); box-shadow: 0 0 0 1px rgb(13 21 19 / .55); transform-origin: 0 50%; pointer-events: none; will-change: transform; }
+/* names of the roads in and out */
+.world__road { position: absolute; left: 0; top: 0; height: 25px; padding: 0 9px; font-size: 13px; font-weight: 500; line-height: 25px; white-space: nowrap; background: rgb(13 21 19 / .72); color: var(--w-snow); border-bottom: 2px solid var(--r); pointer-events: none; will-change: transform; transition: opacity .25s; -webkit-font-smoothing: antialiased; }
+.world__road--dest { font-size: 14px; font-weight: 600; background: rgb(13 21 19 / .86); }
+.world__road.is-off { opacity: 0; visibility: hidden; }
+.world__road--arrival { --r: #f08a5d; } .world__road--bus { --r: #8fbfe6; } .world__road--regional { --r: #f4ead2; }
+/* the name of whatever is pointed at */
+.world .world__tip { position: absolute; left: 0; top: 0; z-index: 4; width: max-content; max-width: min(300px, 92%); padding: .4rem .75rem .45rem; background: var(--w-ink); border: 1px solid var(--w-brass); border-radius: 2px; line-height: 1.3; pointer-events: none; will-change: transform; }
+.world__tip b { display: block; font-size: 1rem; font-weight: 600; color: var(--w-snow); }
+.world__tip span { display: block; font-size: .8125rem; color: var(--w-mist); }
+.world__tip.is-off { visibility: hidden; }
 .world .world__pin.world__pin--home { background: var(--w-brass); color: var(--w-ink); font-weight: 600; padding: 0 .6rem; z-index: 2; }
 .world__pin.is-off { opacity: 0; pointer-events: none; visibility: hidden; }
 
@@ -84,12 +100,13 @@
 @media (min-width: 760px) { .world--engaged .world__list { visibility: hidden; } }
 
 /* everyday places: a glyph, and the name when there is room */
-.world__mark { position: absolute; left: 0; top: 0; display: flex; align-items: center; height: 28px; padding: 0; border: 0; border-radius: 2px; background: rgb(13 21 19 / .86); white-space: nowrap; pointer-events: none; will-change: transform; transition: opacity .25s; }
-.world button.world__mark:not(.btn) { font-size: 12.5px; font-weight: 500; line-height: 28px; }
-.world__mark svg { flex: none; width: 26px; height: 28px; padding: 6px 5px; }
+.world__mark { position: absolute; left: 0; top: 0; display: flex; align-items: center; height: 38px; padding: 0; border: 0; border-radius: 2px; background: rgb(13 21 19 / .86); white-space: nowrap; pointer-events: none; will-change: transform; transition: opacity .25s; }
+.world button.world__mark:not(.btn) { font-size: 14px; font-weight: 500; line-height: 38px; }
+.world__mark svg { flex: none; width: 36px; height: 38px; padding: 8px 7px; }
 .world__mark svg, .world__key--glyph svg { fill: none; stroke: var(--k, var(--w-snow)); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.world__mark span { display: none; padding: 0 .55rem 0 .1rem; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.world__mark span { display: none; padding: 0 .55rem 0 .1rem; max-width: 256px; overflow: hidden; text-overflow: ellipsis; }
 .world__mark.is-named span { display: block; }
+.world .world__mark.is-hover { background: var(--w-ink); box-shadow: inset 0 0 0 2px var(--w-brass); z-index: 2; }
 .world__mark.is-off { opacity: 0; visibility: hidden; }
 .world .world__mark.is-current { background: var(--w-ink); color: var(--w-brass); box-shadow: inset 0 0 0 1px var(--w-brass); z-index: 2; }
 .world__mark--shop, .world__mark--fair { --k: #e9b765; } .world__mark--pharmacy { --k: #8fd0a4; } .world__mark--sport { --k: #ef9a72; } .world__mark--church, .world__mark--cross { --k: #f2efe8; }
@@ -105,6 +122,12 @@
 .world .world__doortitle { font-family: var(--w-display); font-weight: 400; font-size: 1.25rem; line-height: 1.2; }
 .world__door ol { margin: 0; padding: 0 0 0 1.2rem; list-style: decimal; display: grid; gap: .45rem; font-size: .9375rem; }
 .world__door li::marker { color: var(--w-brass); }
+.world__arriving { display: grid; gap: .5rem; }
+.world .world__arriving ul { list-style: none; border-top: 1px solid var(--w-line); }
+.world .world__way { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem 0; background: none; border: 0; border-bottom: 1px solid var(--w-line); font-size: .9375rem; line-height: 1.3; text-align: left; }
+.world__way b { flex: none; font-weight: 600; } .world__way span { color: var(--w-mist); text-align: right; text-wrap: balance; }
+.world button.world__way b { color: var(--w-brass); } .world button.world__way:hover span { color: var(--w-snow); }
+.world__serves { display: grid; gap: .35rem; } .world .world__serves ul { padding-left: 1.1rem; font-size: .9375rem; }
 .world__door strong { color: var(--w-snow); font-weight: 600; }
 
 /* buttons over the model */
@@ -143,11 +166,12 @@
 .world__key { display: flex; align-items: center; gap: .55rem; }
 .world__key::before { content: ""; width: 24px; height: 3px; background: var(--w-brass); }
 .world__key--hike::before { background: repeating-linear-gradient(90deg, var(--w-brass) 0 7px, transparent 7px 10px); }
+.world__key--arrival::before { height: 4px; background: #f08a5d; } .world__key--bus::before { height: 4px; background: #8fbfe6; } .world__key--regional::before { height: 4px; background: #f4ead2; }
 .world__key--bike::before { background: repeating-linear-gradient(90deg, var(--w-snow) 0 3px, transparent 3px 6px); }
 .world__key--ski::before { height: 6px; background: #dfe8f2; }
 .world__key--cabin::before { width: 14px; height: 12px; background: var(--w-tile, #b5553a); clip-path: polygon(50% 0, 100% 50%, 86% 50%, 86% 100%, 14% 100%, 14% 50%, 0 50%); }
 .world__key--city::before { width: 14px; height: 9px; background: linear-gradient(#b5553a 0 50%, #d9cbb0 50%); }
-.world .world__key--glyph { gap: .3rem; } .world__key--glyph::before { display: none; } .world__key--glyph svg { width: 16px; height: 16px; }
+.world .world__key--glyph { gap: .3rem; } .world__key--glyph::before { display: none; } .world__key--glyph svg { width: 22px; height: 22px; }
 .world__caption a { color: inherit; }
 
 /* full screen */
@@ -159,6 +183,7 @@
   position: absolute; z-index: 3; top: 4.25rem; left: clamp(1rem, 3vw, 2.5rem); max-width: min(420px, calc(100% - 2rem)); padding: .4rem .7rem;
   background: rgb(13 21 19 / .8); font-size: .8125rem; line-height: 1.4; color: var(--w-mist);
 }
+@media (min-width: 760px) { .world__stage:has(.world__subs:not([hidden])) .world__note { top: 7.1rem; } }
 .world__note strong { color: var(--w-snow); font-weight: 600; }
 .world:not(.world--winter):not(.world--list) .world__inwinter { display: none; }
 .world__item .world__inwinter { font-style: normal; }

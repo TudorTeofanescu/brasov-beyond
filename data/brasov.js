@@ -32,11 +32,24 @@
 //   replaces?,           id of the entry in `places` that this route shows in full; the map leaves that one out
 //   driveMinutes?, walkMinutes?, travelNote?, distanceFromHomeKm, interest, source, sources, verified,
 //   pathApprox: true, path: [[lat, lon], ...] }]
+//   short?: true         a short walk from the door that needs no guide; it leads the list and has a pin at both ends
+//   pin?,                [lat, lon] of its named pin when that is not the start
+//   surface?, there?     what is underfoot, and what is there. Text, from the sources unless it says otherwise
+//   The two short walks follow OpenStreetMap streets and paths (racadau-data.js, city-data.js). Their length is measured
+//   along that line and the climb is read from our terrain grid: both are approximate, and the times are ours.
 //   PATHS ARE NOT SURVEYED. Start, end and a few named points were placed by hand; the line between them follows
 //   the gentlest ground of our own terrain grid (/home/user/tools/worldtest/geo/route.py). Never use them to navigate.
 //   lengthKm and the other figures come from the source, not from the drawn line.
 // export const neighbourhood: [{ id, name, lat, lon, coordsApprox?, big? (label shows early), line, source, sources?, verified,
 //   kind: 'shop' | 'fair' | 'pharmacy' | 'sport' | 'church' | 'park' | 'play' | 'school' | 'stop' | 'trail' | 'cross' }]
+// export const access: [{ id, name, kind: 'arrival' | 'bus' | 'regional', from, to, km (length of the drawn line, approximate),
+//   dest (the words on the map), blurb, notes: [text], minutes?, minutesNote?, fromHomeKm?, asOf?, check? (bus lines),
+//   stops?: [ids of `neighbourhood` stops on the drawn way; not every line is confirmed at every stop],
+//   serves?: [{ cabin, trail?, text }]  cabins whose walk starts on this road,
+//   source, sources, verified, pathApprox: true }]
+//   The lines themselves are in js/brasov/access-data.js, loaded by the map: real streets from OpenStreetMap, simplified.
+//   Which street follows which was read from that map; the choice of route is ours (cheapest way over the main roads).
+// export const arriving: [{ id, label, text }]   the short block on the card of the apartment
 // export const homeBlock: { lat, lon, block, confirmed, entrance, text, source, sources }  the block the map highlights
 // export const seasons: [{ id, title, months, weather, high, low?, source, verified }]
 // export const notes: { carpenului, pietonala, tampaBikes, tampaCableCar, rasnov, market, relief }
@@ -308,6 +321,7 @@ export const places = [
       { label: 'Wall here, once', value: '12 m high, 2 m thick', approx: false },
     ],
     distanceFromHomeKm: 1.3,
+    routes: ['walk-promenade'],
     interest: 'City tour',
     source: 'https://www.inyourpocket.com/brasov/city-walls_14918v',
     sources: ['https://turism.brasovcity.ro/index.php/trasee/detail_1_en/32'],
@@ -839,6 +853,69 @@ export const cabins = [
 ];
 
 export const hikes = [
+  {
+    id: 'walk-iepure',
+    name: 'La Iepure',
+    kind: 'hike', short: true,
+    lat: 45.63567, lon: 25.60881,
+    pin: [45.62763, 25.59723],
+    start: 'The apartment, Strada Carpenului',
+    end: 'La Iepure park, at the head of the valley',
+    lengthKm: 1.4, lengthApprox: true,
+    ascentM: 50, descentM: null,
+    time: '20 to 25 min each way (our estimate)',
+    difficulty: 'easy (our reading)',
+    marking: null,
+    surface: 'streets and footpaths, then gravel and earth paths in the park',
+    there: 'playgrounds, gazebos, swings, a cycling course for children, pump tracks, outdoor fitness equipment, a stage; benches and a viewpoint were in the plans',
+    season: 'All year (our advice)',
+    blurb: 'A park of 1.6 hectares near the Răcădău dam, where the neighbourhood meets the forest. Walk up the valley from the door and come back the same way. It opened in March 2024 with about 400 trees of its own.',
+    winter: { text: 'We found no source on snow clearing. Expect packed snow or ice, and wear boots with grip.' },
+    notice: 'You can shorten it: the last bus and trolleybus stop, Valea Cetății, is on the way.',
+    distanceFromHomeKm: 0,
+    interest: 'Short mountain walk',
+    source: 'https://spotmedia.ro/stiri/social/la-iepure-un-parc-de-16-ha-realizat-cu-fonduri-europene-a-fost-deschis-la-brasov',
+    sources: [
+      'https://www.monitorulexpres.ro/2023/04/12/spatiu-multifunctional-de-recreere-si-sport-l-au-inceput-lucrarile-de-amenajare-a-parcului-din-zona-la-iepure-vor-fi-plantati-si-400-de-arbori/',
+      'https://www.openstreetmap.org/copyright',
+    ],
+    verified: true,
+    pathApprox: true,
+    path: [[45.63567,25.60881], [45.6354,25.60856], [45.63534,25.60819], [45.63526,25.60813], [45.63548,25.60752], [45.63494,25.60688], [45.63498,25.60677], [45.63488,25.60662], [45.63444,25.60623], [45.63308,25.60528], [45.6328,25.60497], [45.63219,25.60402], [45.63094,25.6017], [45.63107,25.60123], [45.63106,25.60106], [45.62966,25.59937], [45.62916,25.5982], [45.62866,25.59769], [45.6281,25.59799], [45.62794,25.59765], [45.62769,25.59751], [45.62763,25.59723]],
+  },
+  {
+    id: 'walk-promenade',
+    name: 'The promenade under Tâmpa',
+    kind: 'hike', short: true,
+    lat: 45.63567, lon: 25.60881,
+    pin: [45.64117, 25.59709],
+    start: 'The apartment, Strada Carpenului',
+    end: 'Weavers’ Bastion, old town',
+    lengthKm: 2.6, lengthApprox: true,
+    ascentM: 90, descentM: 90,
+    time: '45 min one way; the promenade alone about 15 min (our estimate)',
+    difficulty: 'easy on the promenade, a short climb over the saddle (our reading)',
+    marking: null,
+    surface: 'pavement, a forest path over the saddle, then the wide alley; not confirmed by a source',
+    there: 'benches under old trees, the southern town wall with its towers and wooden walkways, the Tâmpa cable car a short walk uphill',
+    season: 'All year on the promenade (our advice)',
+    blurb: 'Aleea Tiberiu Brediceanu runs for about a kilometre along the foot of Tâmpa, between the forest and the southern town wall. From Răcădău you reach it over the low saddle by Strada Dobrogeanu Gherea, about 1.6 km from the door.',
+    winter: { text: 'The forest path over the saddle can be icy. Take the pavement beside Strada Dobrogeanu Gherea instead: about 1.5 km to the lower end of the promenade.' },
+    notice: 'To ride home, trolleybus 31 links Livada Poștei, by the old town, with Răcădău. Check the timetable with RATBV.',
+    distanceFromHomeKm: 0,
+    interest: 'Short mountain walk',
+    source: 'https://www.inyourpocket.com/city-walls_14918v',
+    sources: [
+      'https://www.videoguide.ro/en/tampa-promenade-brasov.html',
+      'https://turism.brasovcity.ro/index.php/trasee/detail_1_en/32',
+      'https://www.bikemap.net/en/r/710714',
+      'https://muntii-nostri.ro/trails/download-atlas/saua-tampei-valea-cetatii-poiana-brasov/',
+      'https://www.openstreetmap.org/copyright',
+    ],
+    verified: true,
+    pathApprox: true,
+    path: [[45.63567,25.60881], [45.63589,25.60895], [45.63615,25.60831], [45.63623,25.60822], [45.63696,25.60886], [45.63701,25.60869], [45.63716,25.60859], [45.6377,25.60879], [45.63871,25.60848], [45.63908,25.60871], [45.6394,25.60837], [45.64045,25.60822], [45.64096,25.60791], [45.6415,25.6071], [45.64101,25.60661], [45.64101,25.60631], [45.64121,25.60572], [45.64127,25.60494], [45.64169,25.60388], [45.64154,25.60285], [45.64162,25.60233], [45.64191,25.60167], [45.64168,25.60057], [45.6419,25.60089], [45.64198,25.60078], [45.64213,25.60101], [45.64217,25.60097], [45.64205,25.60057], [45.64199,25.59964], [45.64165,25.59828], [45.64166,25.5981], [45.63974,25.59445], [45.63963,25.594], [45.63933,25.5933], [45.63807,25.59126], [45.6376,25.59068], [45.63693,25.58963], [45.63662,25.58899]],
+  },
   {
     id: 'tampa-serpentine',
     name: 'Tâmpa by the serpentines',
@@ -1381,12 +1458,12 @@ export const neighbourhood = [
   { id: 'cross-shrine-map', name: 'Wayside shrine in Șchei', kind: 'cross', lat: 45.633788, lon: 25.574617, line: 'A small shrine marked “Troițe” on the map. Its history is not confirmed.', source: 'https://www.openstreetmap.org/copyright', verified: false },
 ];
 
-// Where number 11 most likely stands. The street reference point in `places` (home) is the middle of the street.
+// The block the map highlights. Block level only: never add the staircase, floor or flat number here.
 export const homeBlock = {
-  lat: 45.635335, lon: 25.608741, block: 'A17', confirmed: false, entrance: null,
-  text: 'Company registers place Carpenului 11 in block A17, staircase C. The map draws that block. Building and entrance are to be confirmed by the host.',
-  source: 'https://www.totalfirme.ro/asociatia-de-proprietari-carpenului-11-a-17-c-12743858',
-  sources: ['https://www.brasovcity.ro/file-zone/asociatii-proprietari/Baza%20de%20date%20asociatii%20proprietari.pdf'],
+  lat: 45.635335, lon: 25.608741, block: 'A17', confirmed: true, entrance: 'pedestrian street side',
+  text: 'Block A17, confirmed by the host. The entrance faces the pedestrian street and Parcul Ursu.',
+  source: null,
+  sources: [],
 };
 
 export const seasons = [
@@ -1451,3 +1528,128 @@ export const notes = {
     verified: true,
   },
 };
+
+// Roads in and out. Researched and measured on 29 December 2026.
+const OSM = 'https://www.openstreetmap.org/copyright';
+const DRIVE = 'Our estimate, without traffic: the drawn length at an average of 30 km/h.';
+
+export const access = [
+  {
+    id: 'arr-way-in', name: 'The way into Răcădău', kind: 'arrival', dest: null,
+    from: 'Calea București', to: 'Strada Carpenului', km: 2.2,
+    blurb: 'From Calea București turn into Strada Carpaților, then Bulevardul Muncii, then Bulevardul Valea Cetății. Strada Carpenului leaves that boulevard.',
+    notes: [
+      'Calea București is the main road on the city’s eastern side. Strada Carpaților meets it at both ends: directly by the centre, and by Strada Poienelor for traffic from Bucharest.',
+      'From the old town there is a shorter way, by Strada Nicolae Bălcescu and Strada Dobrogeanu Gherea, round the end of Tâmpa.',
+    ],
+    source: OSM, sources: [], verified: true, pathApprox: true,
+  },
+  {
+    id: 'arr-station', name: 'From Brașov railway station', kind: 'arrival', dest: 'from the station',
+    from: 'Gara Brașov', to: 'Carpenului 11', km: 3.9, minutes: 10, minutesNote: DRIVE,
+    blurb: 'Bulevardul Victoriei, Bulevardul Kogălniceanu and 15 Noiembrie to Calea București, then Strada Carpaților, Bulevardul Muncii and Bulevardul Valea Cetății.',
+    notes: [], source: OSM, sources: [], verified: true, pathApprox: true,
+  },
+  {
+    id: 'arr-airport', name: 'From Brașov-Ghimbav Airport', kind: 'arrival', dest: 'from the airport',
+    from: 'Brașov-Ghimbav International Airport', to: 'Carpenului 11', km: 13.1, minutes: 25, minutesNote: DRIVE,
+    blurb: 'Past Ghimbav to the western edge of the city, along Bulevardul Griviței, then Calea București and Strada Carpaților into Răcădău.',
+    notes: [
+      'This is the way round the old town. The way through it, by Strada Lungă and Bulevardul Eroilor, is about 1 km shorter.',
+      'Bus A1 links the airport with Livada Poștei and the railway station (listed in April 2026). Change there for Răcădău.',
+    ],
+    source: OSM, sources: ['https://www.cestee.com/airport/brasov-ghv/transport', 'https://en.wikipedia.org/wiki/RATBV'], verified: true, pathApprox: true,
+  },
+  {
+    id: 'arr-bucharest', name: 'From Bucharest and Otopeni', kind: 'arrival', dest: 'from Bucharest',
+    from: 'Bucharest, by the DN1', to: 'Carpenului 11', km: 43.8,
+    blurb: 'The DN1 comes up the Prahova valley through Sinaia, Bușteni and Predeal and enters the city as Calea București. Turn off at Strada Poienelor for Strada Carpaților and Răcădău.',
+    notes: [
+      'The drawn part begins at Sinaia. From Otopeni airport the whole way is about 165 km.',
+      'Allow about 2 h 30 from Otopeni in free traffic, more at weekends, when the valley road fills up.',
+    ],
+    source: OSM, sources: ['https://www.unitbv.ro/en/prospective-students/useful-tips-hints', 'https://www.rome2rio.com/s/Bucharest/Brasov'], verified: true, pathApprox: true,
+  },
+  {
+    id: 'bus-31', stops: ['stop-teutsch', 'stop-teutsch-2', 'stop-muncii', 'stop-scoala-25', 'stop-fragilor', 'stop-terminus', 'stop-carpatilor'],
+    name: 'Trolleybus 31', kind: 'bus', dest: 'trolleybus 31',
+    from: 'Livada Poștei, old town', to: 'Valea Cetății', km: 5.3,
+    blurb: 'The line between the old town and Răcădău. Get off at Liceul Hans Mattis Teutsch, the nearest stop to the apartment.',
+    notes: [
+      'It is listed as running by Centrul Civic. The streets drawn are the main ones that link its stops; the exact way in the centre is our reading, and the way back may use other streets.',
+      'Lines 3 (Stadionul Tineretului), 10 (Triaj) and 33 (Roman) also end in Valea Cetății. Line 33 does not list the stop by the apartment; Muncii is its nearest listed stop.',
+    ],
+    check: 'Check the current timetable with RATBV before you travel.', asOf: 'Lines as listed in December 2026',
+    source: 'https://moovitapp.com/index/en/public_transit-lines-Bra%C5%9Fov-3240-854618',
+    sources: ['https://moovitapp.com/index/en/public_transit-Cartierul_R%C4%83c%C4%83d%C4%83u-Bra%C5%9Fov-site_18983073-3240', 'https://en.wikipedia.org/wiki/RATBV', OSM], verified: true, pathApprox: true,
+  },
+  {
+    id: 'bus-32', stops: ['stop-teutsch', 'stop-teutsch-2', 'stop-muncii', 'stop-scoala-25', 'stop-fragilor', 'stop-terminus', 'stop-carpatilor'],
+    name: 'Bus 32', kind: 'bus', dest: 'bus 32',
+    from: 'Railway station', to: 'Valea Cetății', km: 5.2,
+    blurb: 'The line listed as linking the railway station with Răcădău, by the stop Hidro A. Get off at Liceul Hans Mattis Teutsch.',
+    notes: [
+      'Sources differ on its far end: Coresi in one list, 13 Decembrie in another of December 2026. Confirm at the station that it stops there.',
+      'The streets drawn are the main ones between the named stops. The exact way is our reading.',
+    ],
+    check: 'Check the current timetable with RATBV before you travel.', asOf: 'Route by the station from a list without a date; the line itself as listed on 16 December 2026',
+    source: 'https://en.wikipedia.org/wiki/RATBV',
+    sources: ['https://moovitapp.com/index/en/public_transit-Cartierul_R%C4%83c%C4%83d%C4%83u-Bra%C5%9Fov-site_18983073-3240', OSM], verified: true, pathApprox: true,
+  },
+  {
+    id: 'reg-poiana', name: 'Road to Poiana Brașov', kind: 'regional', dest: 'to Poiana Brașov',
+    from: 'Livada Poștei, old town', to: 'Poiana Brașov', km: 12.0,
+    blurb: 'The DN1E climbs from the old town through the forest to the ski resort.',
+    notes: [], serves: [{ cabin: 'cabin-postavaru', trail: 'poiana-cabin', text: 'Cabana Postăvaru: drive to Poiana Brașov, then walk or take the lift up.' }],
+    source: OSM, sources: [], verified: true, pathApprox: true,
+  },
+  {
+    id: 'reg-bran', name: 'Road to Râșnov and Bran', kind: 'regional', dest: 'to Râșnov and Bran',
+    from: 'Livada Poștei, old town', to: 'Bran', km: 28.5,
+    blurb: 'The DN73 leaves the city in the west, passes Cristian and Râșnov, and goes on to Bran Castle.',
+    notes: [], serves: [{ cabin: 'cabin-malaiesti', trail: 'rasnov-malaiesti', text: 'Cabana Mălăiești: drive to Râșnov, where the marked route begins.' }],
+    source: OSM, sources: [], verified: true, pathApprox: true,
+  },
+  {
+    id: 'reg-poiana-rasnov', name: 'Poiana Brașov to Râșnov', kind: 'regional', dest: 'Poiana to Râșnov',
+    from: 'Poiana Brașov', to: 'Râșnov', km: 10.3,
+    blurb: 'The DN1E goes on from the resort down to Râșnov, so Poiana, Râșnov and Bran can make one round.',
+    notes: [], source: OSM, sources: [], verified: true, pathApprox: true,
+  },
+  {
+    id: 'reg-zarnesti', name: 'Road to Zărnești', kind: 'regional', dest: 'to Zărnești and Piatra Craiului',
+    from: 'Râșnov', to: 'Fântâna lui Botorog, Zărnești', km: 14.3,
+    blurb: 'From Râșnov the DN73A crosses the plain to Zărnești, the town below Piatra Craiului. The line ends near the spring where the walks into the gorges begin.',
+    notes: ['It continues the road from Brașov to Râșnov.'], serves: [{ cabin: 'cabin-curmatura', trail: 'gorge-curmatura', text: 'Cabana Curmătura: from Zărnești, on foot through the gorges.' }],
+    source: OSM, sources: [], verified: true, pathApprox: true,
+  },
+  {
+    id: 'reg-sinaia', name: 'Road to Predeal and Sinaia', kind: 'regional', dest: 'to Predeal and Sinaia',
+    from: 'Carpenului 11', to: 'Sinaia', km: 43.7,
+    blurb: 'By Strada Carpaților to Calea București, then the DN1 south past Dâmbul Morii, over the pass at Predeal and down through Bușteni.',
+    notes: ['It is the same road that guests from Bucharest arrive on.'],
+    serves: [
+      { cabin: 'cabin-piatra-mare', trail: 'seven-ladders-cabin', text: 'Cabana Piatra Mare: the walk starts at Dâmbul Morii, on this road.' },
+      { cabin: 'cabin-bunloc', trail: 'bunloc-bike', text: 'Cabana Bunloc: also from Dâmbul Morii.' },
+    ],
+    source: OSM, sources: [], verified: true, pathApprox: true,
+  },
+  {
+    id: 'reg-gura-diham', name: 'Bușteni to Gura Diham', kind: 'regional', dest: 'to Gura Diham',
+    from: 'Bușteni, on the DN1', to: 'Gura Diham', km: 3.8,
+    blurb: 'A side road from Bușteni into the forest below the Bucegi wall. Marked walks start at its end.',
+    notes: ['It branches off the road to Sinaia.'],
+    serves: [
+      { cabin: 'cabin-diham', text: 'Cabana Diham: from the end of this road on foot, marked with a blue triangle in a guide of 2011.' },
+      { cabin: 'cabin-omu', text: 'Cabana Omu: a red-band route from Bușteni passes here, 14.6 km and 7 h 30 to 8 h up. Not in winter.' },
+    ],
+    source: OSM, sources: ['https://www.bzi.ro/traseu-busteni-cabana-gura-diham-cabana-diham-1141082', 'https://www.muntii-nostri.ro/trails/download-atlas/busteni-cabana-poiana-izvoarelor-cabana-omu'], verified: true, pathApprox: true,
+  },
+];
+
+export const arriving = [
+  { id: 'arr-airport', label: 'Brașov airport', text: 'about 13 km, about 25 min by car' },
+  { id: 'arr-station', label: 'Railway station', text: 'about 4 km, about 10 min by car' },
+  { id: 'bus-31', label: 'By bus', text: 'trolleybus 31 from the old town' },
+  { id: 'arr-bucharest', label: 'From Bucharest', text: 'DN1 by Predeal, then Calea București' },
+];
