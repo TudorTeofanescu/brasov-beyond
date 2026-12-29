@@ -192,7 +192,9 @@ export function buildTerrain({ low, uniforms }) {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec4 vInfo; varying vec3 vPos; varying vec3 vUp;
-        uniform float uSnow, uEve, uDetail; uniform sampler2D uTown; uniform vec4 uTownBox; ${NOISE_GLSL}`)
+        uniform float uSnow, uEve, uDetail, uQuarter; uniform sampler2D uTown, uPlan, uNear, uGlow; uniform vec4 uTownBox, uPlanBox, uNearBox; float gPool = 0.;
+        float rim4(vec2 q, float e){ vec2 a = smoothstep(vec2(0.), vec2(e), q) * smoothstep(vec2(1.), vec2(1. - e), q); return a.x * a.y; }
+        ${NOISE_GLSL}`)
       .replace('#include <color_fragment>', /* glsl */ `
         float metres = vPos.y * ${(1000 / EX).toFixed(1)} + ${BASE_M.toFixed(1)};
         vec3 up = normalize(vUp);
@@ -235,8 +237,17 @@ export function buildTerrain({ low, uniforms }) {
         float bl = (1. - smoothstep(.7, 1.7, abs(fract(bv - .5) - .5) / max(bw, 1e-5))) * (1. - smoothstep(.04, .16, bw));
         float onSnow = uSnow * (1. - forest);
         col = mix(col, mix(vec3(.72,.55,.28), vec3(.22,.27,.30), onSnow), (cl * .16 + bl * .22) * (1. - city) * (1. - inTown * .75) * (1. - forest * .75));
+        // Racadau up close: the painted plan of js/brasov/racadau-plan.js
+        vec2 puv = (vPos.xz - uPlanBox.xy) / uPlanBox.zw; float inPlan = uQuarter * rim4(puv, .025);
+        if (inPlan > 0.) {
+          vec3 drawn = texture2D(uPlan, puv).rgb; vec2 nuv = (vPos.xz - uNearBox.xy) / max(uNearBox.zw, vec2(1e-5));
+          drawn = mix(drawn, texture2D(uNear, nuv).rgb, rim4(nuv, .08));
+          drawn *= mix(1., 1.22, uSnow * (1. - uEve)); drawn *= .90 + .12 * wn(vPos.xz * 900.) + .10 * wn(vPos.xz * 120.);
+          col = mix(col, drawn, inPlan); gPool = texture2D(uGlow, puv).r * inPlan;
+        }
         float ao = mix(.42, 1.06, smoothstep(.45, 1., vInfo.z)) * (1. - .42 * vInfo.w);
-        diffuseColor.rgb = col * ao;`);
+        diffuseColor.rgb = col * ao;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .62, .30) * gPool * uEve * 1.5;');
   };
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;

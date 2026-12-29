@@ -50,7 +50,7 @@
 .world__stage.is-ready .world__pins { opacity: 1; }
 .world__pin {
   position: absolute; left: 0; top: 0; height: 26px; padding: 0 .5rem; border: 0; background: rgb(13 21 19 / .8); border-radius: 2px;
-  font-size: .8125rem; font-weight: 500; letter-spacing: .005em; line-height: 26px; white-space: nowrap; -webkit-font-smoothing: antialiased; pointer-events: auto; will-change: transform; transition: opacity .3s, color .3s, background-color .3s;
+  font-size: .8125rem; font-weight: 500; letter-spacing: .005em; line-height: 26px; white-space: nowrap; -webkit-font-smoothing: antialiased; pointer-events: none; will-change: transform; transition: opacity .3s, color .3s, background-color .3s;
 }
 .world .world__pin:hover, .world .world__pin.is-current { color: var(--w-brass); }
 .world__pin.is-current { background: var(--w-ink); }
@@ -68,6 +68,45 @@
 }
 .world__needle::before { content: ""; position: absolute; left: 50%; top: 19px; width: 1px; height: 13px; background: var(--w-brass); }
 
+/* zoom and compass; the needle turns inside its button */
+.world .world__compass { position: absolute; z-index: 3; right: clamp(1rem, 3vw, 2.5rem); bottom: 1.25rem; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.world .world__compass .world__needle { position: relative; right: auto; bottom: auto; top: auto; }
+.world .world__compass:hover .world__needle { border-color: var(--w-brass); color: var(--w-snow); }
+.world__zoom { position: absolute; z-index: 3; right: clamp(1rem, 3vw, 2.5rem); bottom: 4.6rem; display: grid; background: rgb(13 21 19 / .8); border: 1px solid var(--w-line); border-radius: 2px; }
+.world__zoom button { width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 1.375rem !important; line-height: 1; }
+.world__zoom button + button { border-top: 1px solid var(--w-line); }
+.world .world__zoom button:hover { color: var(--w-brass); }
+.world--open .world__zoom, .world--open .world__compass { right: calc(380px + 1rem); }
+.world--engaged .world__stage { box-shadow: inset 0 0 0 2px var(--w-brass); }
+.world--engaged .world__stage::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--w-brass); pointer-events: none; z-index: 2; }
+.world__stage.is-fetching::before { content: "Drawing the streets"; position: absolute; z-index: 3; left: 50%; bottom: 1.4rem; transform: translateX(-50%); padding: .3rem .8rem; background: rgb(13 21 19 / .85); font-family: var(--w-display); font-style: italic; color: var(--w-mist); }
+
+@media (min-width: 760px) { .world--engaged .world__list { visibility: hidden; } }
+
+/* everyday places: a glyph, and the name when there is room */
+.world__mark { position: absolute; left: 0; top: 0; display: flex; align-items: center; height: 28px; padding: 0; border: 0; border-radius: 2px; background: rgb(13 21 19 / .86); white-space: nowrap; pointer-events: none; will-change: transform; transition: opacity .25s; }
+.world button.world__mark:not(.btn) { font-size: 12.5px; font-weight: 500; line-height: 28px; }
+.world__mark svg { flex: none; width: 26px; height: 28px; padding: 6px 5px; }
+.world__mark svg, .world__key--glyph svg { fill: none; stroke: var(--k, var(--w-snow)); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.world__mark span { display: none; padding: 0 .55rem 0 .1rem; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.world__mark.is-named span { display: block; }
+.world__mark.is-off { opacity: 0; visibility: hidden; }
+.world .world__mark.is-current { background: var(--w-ink); color: var(--w-brass); box-shadow: inset 0 0 0 1px var(--w-brass); z-index: 2; }
+.world__mark--shop, .world__mark--fair { --k: #e9b765; } .world__mark--pharmacy { --k: #8fd0a4; } .world__mark--sport { --k: #ef9a72; } .world__mark--church, .world__mark--cross { --k: #f2efe8; }
+.world__mark--park, .world__mark--trail { --k: #a5c77c; } .world__mark--play { --k: #e6a3b0; } .world__mark--school { --k: #c3b2e0; } .world__mark--stop { --k: #8fbfe6; }
+.world__sign { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; color: var(--w-snow); pointer-events: none; text-shadow: 0 0 2px #0d1513, 0 0 3px #0d1513, 0 0 5px #0d1513; -webkit-font-smoothing: antialiased; }
+.world__sign.is-off { display: none; }
+.world__sign--block { padding: 0 4px; font-size: 11px; font-weight: 600; background: rgb(242 239 232 / .9); color: var(--w-ink); text-shadow: none; border-radius: 1px; }
+.world__subs { position: absolute; z-index: 3; top: 4.1rem; left: clamp(1rem, 3vw, 2.5rem); max-width: calc(100% - 2rem); display: flex; overflow-x: auto; scrollbar-width: none; background: rgb(13 21 19 / .8); border: 1px solid var(--w-line); border-radius: 2px; }
+.world__sub { flex: none; min-height: 40px; padding: 0 .8rem; border: 0; background: none; font-size: .875rem !important; }
+.world .world__sub { color: var(--w-mist); } .world .world__sub:hover { color: var(--w-snow); }
+.world .world__sub[aria-pressed="true"] { color: var(--w-brass); box-shadow: inset 0 -2px 0 var(--w-brass); }
+.world__door { display: grid; gap: .7rem; padding: .9rem 1rem 1rem; background: var(--w-ink2); border-left: 2px solid var(--w-brass); }
+.world .world__doortitle { font-family: var(--w-display); font-weight: 400; font-size: 1.25rem; line-height: 1.2; }
+.world__door ol { margin: 0; padding: 0 0 0 1.2rem; list-style: decimal; display: grid; gap: .45rem; font-size: .9375rem; }
+.world__door li::marker { color: var(--w-brass); }
+.world__door strong { color: var(--w-snow); font-weight: 600; }
+
 /* buttons over the model */
 .world__jumps, .world__tools { position: absolute; z-index: 3; top: .75rem; display: flex; background: rgb(13 21 19 / .8); border: 1px solid var(--w-line); border-radius: 2px; transition: opacity .4s; }
 .world__jumps { left: clamp(1rem, 3vw, 2.5rem); }
@@ -76,12 +115,15 @@
 .world__tool { min-height: 44px; padding: 0 1rem; border: 0; background: none; font-size: .9375rem; white-space: nowrap; transition: color .3s, background-color .3s; }
 .world__jumps .world__tool + .world__tool, .world__tools .world__tool + .world__tool { border-left: 1px solid var(--w-line); }
 .world .world__tool:hover { color: var(--w-brass); }
-.world button.world__flybtn.world__tool, .world button.world__exit.world__tool { background: var(--w-brass); color: var(--w-ink); font-weight: 600; }
-.world button.world__flybtn.world__tool:hover, .world button.world__exit.world__tool:hover { background: var(--w-snow); color: var(--w-ink); }
+.world button.world__explore.world__tool, .world button.world__exit.world__tool { background: var(--w-brass); color: var(--w-ink); font-weight: 600; }
+.world button.world__explore.world__tool:hover, .world button.world__exit.world__tool:hover { background: var(--w-snow); color: var(--w-ink); }
 
-/* free flight */
-.world--flying .world__jumps, .world--flying .world__flybtn, .world--flying .world__list, .world--flying .world__note { visibility: hidden; }
-.world--flying .world__flybtn { display: none; }
+.world .world__explore[aria-pressed="true"] { background: var(--w-ink) !important; color: var(--w-brass) !important; }
+.world .world__explore[aria-pressed="true"]:hover { color: var(--w-snow) !important; }
+
+/* gliding */
+.world--flying .world__jumps, .world--flying .world__subs, .world--flying .world__zoom, .world--flying .world__flybtn, .world--flying .world__list, .world--flying .world__note { visibility: hidden; }
+.world--flying .world__flybtn, .world--flying .world__explore { display: none; }
 .world__hud { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .world__hudtop { position: absolute; top: .75rem; left: clamp(1rem, 3vw, 2.5rem); right: 12rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .world__hud .world__tool, .world__throttle { pointer-events: auto; }
@@ -105,6 +147,7 @@
 .world__key--ski::before { height: 6px; background: #dfe8f2; }
 .world__key--cabin::before { width: 14px; height: 12px; background: var(--w-tile, #b5553a); clip-path: polygon(50% 0, 100% 50%, 86% 50%, 86% 100%, 14% 100%, 14% 50%, 0 50%); }
 .world__key--city::before { width: 14px; height: 9px; background: linear-gradient(#b5553a 0 50%, #d9cbb0 50%); }
+.world .world__key--glyph { gap: .3rem; } .world__key--glyph::before { display: none; } .world__key--glyph svg { width: 16px; height: 16px; }
 .world__caption a { color: inherit; }
 
 /* full screen */
@@ -178,7 +221,13 @@
   .world:fullscreen { grid-template-rows: auto minmax(0, 1fr) auto auto auto; padding: 0; }
   .world:fullscreen .world__caption, .world:fullscreen .world__legend { display: none; }
   .world__jumps { top: auto; bottom: 1rem; left: 1rem; }
+  .world .world__compass { right: 1rem; bottom: 1rem; } .world__zoom { right: 1rem; bottom: 4.3rem; }
+  .world--open .world__zoom, .world--open .world__compass, .world--open .world__subs { visibility: hidden; }
+  .world__subs { top: 7rem; left: 1rem; }
+  .world .world__hint { width: max-content; max-width: 84%; }
   .world__tools { top: .75rem; right: 1rem; }
+  .world__explore span { display: none; }
+  .world .world__seasons .world__chip { padding: 0 .55rem; }
   .world__tool { padding: 0 .7rem; font-size: .875rem; }
   .world button.world__full.world__tool { font-size: 0; padding: 0; width: 44px; position: relative; }
   .world__full::before { content: ""; position: absolute; inset: 14px; border: 1.5px solid var(--w-snow); }
@@ -189,7 +238,7 @@
   .world__dials b { font-size: 1.125rem; min-width: 4.4rem; }
   .world__above { display: none; }
   .world__gas { flex: 1 1 100px; } .world__throttle { width: 100%; height: 32px; }
-  .world--flying .world__needle { bottom: auto; top: 4rem; }
+  .world.world--flying .world__compass { bottom: auto; top: 4rem; }
   .world .world__bar { display: contents; }
   .world__chips { grid-area: bar; padding: 0 1rem .75rem; margin: 0; }
   .world--fill .world__chips { padding-top: .75rem; }
@@ -210,7 +259,6 @@
   .world__card { top: auto; left: 0; width: 100%; height: 58%; border-left: 0; border-top: 1px solid var(--w-brass); transform: translateY(24px); }
   .world__cardbody { padding: 1.25rem 1rem 1.25rem; gap: .85rem; overscroll-behavior: contain; }
   .world__name { font-size: 1.75rem; }
-  .world__needle { right: 1rem; bottom: 1rem; }
 }
 
 /* no WebGL: the places as a printed list */

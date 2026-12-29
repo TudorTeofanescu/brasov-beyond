@@ -124,7 +124,7 @@ const TOWNS = [
   [45.352, 25.552, 0.9, 36], [45.489, 25.330, 0.8, 16], [45.634, 25.408, 0.6, 18], [45.546, 25.350, 0.6, 16],
 ];
 
-export function buildDressing({ low, uniforms }) {
+export function buildDressing({ low, uniforms, home = [45.63656, 25.61008] }) {
   const g = new THREE.Group(), R = rng(11);
   const sketch = new THREE.Group(); // the city as seen from far away; js/brasov/city.js replaces it up close
   g.add(sketch);
@@ -164,7 +164,7 @@ export function buildDressing({ low, uniforms }) {
 
   // --- the city
   const houses = [], slabs = [];
-  const HOME = project(45.63656, 25.61008);
+  const HOME = project(...home);
   const plaster = () => { const p = [[.80, .70, .54], [.78, .74, .66], [.70, .60, .48], [.76, .66, .60], [.66, .68, .62]][(R() * 5) | 0]; const t = 0.8 + R() * 0.25; return p.map((v) => v * t); };
   const SQUARE = project(45.6421, 25.5890), CHURCH = project(45.64101, 25.58821);
   const grid = (ang, stepA, stepB, r, cb, cx = 0, cz = 0) => {
@@ -336,6 +336,7 @@ export function buildDressing({ low, uniforms }) {
     g.add(sign);
   }
 
+  const beacon = new THREE.Group(); g.add(beacon); // js/brasov/engine.js hides it at street level
   // --- home: a lit house, a column of light and a slow ring
   {
     const [x, z] = HOME, y = groundY(x, z);
@@ -352,10 +353,10 @@ export function buildDressing({ low, uniforms }) {
     ring.position.set(x, y + 0.02, z);
     animated.push((t) => { const k = (t * 0.22) % 1; ring.scale.setScalar(0.05 + k * 0.2); ringMat.opacity = 0.7 * (1 - k); });
     const lamp = new THREE.PointLight(0xffb45a, 0.05, 0.9, 1.6); lamp.position.set(x, y + 0.12, z + 0.05);
-    sketch.add(house); g.add(beam, ring, lamp);
+    sketch.add(house); beacon.add(beam, ring, lamp);
   }
 
-  return { group: g, sketch, tick: (t) => animated.forEach((f) => f(t)) };
+  return { group: g, sketch, beacon, tick: (t) => animated.forEach((f) => f(t)) };
 }
 
 /** Falling snow in a box that travels with the camera target. */

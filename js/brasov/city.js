@@ -140,8 +140,26 @@ const LANDMARKS = [
   { id: null, at: [45.6356, 25.59693], dir: 51, r: 0.02, top: 12, parts: () => [box(12, 9, 11, 0, 0, 0, [0.62, 0.62, 0.6]), box(14, 1.2, 13, 0, 9, 0, slate)] },
 ];
 
-export function buildCity({ low, uniforms }) {
-  const group = new THREE.Group(), R = rng(29);
+/** Cuts lines at the edge of the quarter that has its own street-level model. */
+function parted(items, inQ) {
+  const out = [[], []];
+  for (const it of items) {
+    let run = [], side = null;
+    for (const p of walk(it.pts, 0.02)) {
+      const s = inQ(p[0], p[1]) ? 1 : 0;
+      if (side !== null && s !== side) { run.push(p); if (run.length > 1) out[side].push({ ...it, pts: run }); run = []; }
+      side = s; run.push(p);
+    }
+    if (run.length > 1) out[side].push({ ...it, pts: run });
+  }
+  return out;
+}
+
+/** @param quarter { w, e, n, s }: inside it everything stands in `inner`, which js/brasov/racadau.js replaces. */
+export function buildCity({ low, uniforms, quarter, home: at = [45.63656, 25.61008] }) {
+  const group = new THREE.Group(), inner = new THREE.Group(), R = rng(29);
+  group.add(inner);
+  const inQ = (x, z) => !!quarter && x > quarter.w && x < quarter.e && z > quarter.n && z < quarter.s, two = (list, make) => { group.add(make(list.filter((p) => !inQ(p.x, p.z)))); const q = list.filter((p) => inQ(p.x, p.z)); if (q.length) inner.add(make(q)); };
   const houses = readBuildings(), streets = readLines(D.streets), extras = readLines(D.extras);
   const shown = low ? houses.filter((h) => h.l * h.w > 0.00009 || (h.zone < 3 && h.l * h.w > 0.00006)) : houses;
   uniforms.uTown.value = townMap(houses, extras, low ? 1024 : 2048);
@@ -153,7 +171,7 @@ export function buildCity({ low, uniforms }) {
   const isBusy = (x, z) => busy[Math.floor((z - TOWN.n) / CELL) * CX + Math.floor((x - TOWN.w) / CELL)] || 0;
 
   // --- houses
-  const HOME = project(45.63656, 25.61008);
+  const HOME = project(...at);
   let home = null;
   for (const h of shown) { const d = Math.hypot(h.x - HOME[0], h.z - HOME[1]) - (h.flat ? 0.02 : 0); if (!home || d < home.d) home = { d, h }; }
   const walls = [], ridge = [], hip = [];
@@ -175,7 +193,7 @@ export function buildCity({ low, uniforms }) {
   }
   const wallMat = dress(new THREE.MeshStandardMaterial({ roughness: 0.9 }), uniforms, { windows: true, real: true, snow: 0.8, fade: 1 });
   const roofMat = dress(new THREE.MeshStandardMaterial({ roughness: 0.85 }), uniforms, { snow: 0.24, fade: 1 });
-  group.add(instanced(wallsGeo(), wallMat, walls), instanced(roofGeo(0), roofMat, ridge), instanced(roofGeo(0.36), roofMat, hip));
+  two(walls, (l) => instanced(wallsGeo(), wallMat, l)); two(ridge, (l) => instanced(roofGeo(0), roofMat, l)); two(hip, (l) => instanced(roofGeo(0.36), roofMat, l));
 
   // --- landmarks
   const markMat = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x1d1206 }), uniforms, { snow: 0.26, fade: 1 });
@@ -195,7 +213,7 @@ export function buildCity({ low, uniforms }) {
   const WIDE = [10, 8, 6, 8, 4.2, 2.2, 2.4], TONE = [1, 1, 0.86, 1.12, 0.62, 0.42, 1.12];
   const roads = streets.filter((s) => !low || s.kind !== 4).map((s) => ({ pts: s.pts, width: WIDE[s.kind] / 1000, tone: TONE[s.kind] }));
   for (const s of streets) for (const [x, z] of walk(s.pts, 0.006)) { mark(x, z, 2); if (s.kind < 4) { mark(x + 0.005, z, 2); mark(x, z + 0.005, 2); } }
-  const street = new THREE.Mesh(bands(roads, 0.009, 0.0026), new THREE.ShaderMaterial({
+  const [outRoads, inRoads] = parted(roads, inQ), streetMat = new THREE.ShaderMaterial({
     uniforms, vertexShader: LAY, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8,
     fragmentShader: `uniform float uSnow, uEve, uDetail; uniform vec3 uFogC; varying float vTone, vSide, vFog; void main(){
       vec3 day = mix(vec3(.80,.74,.62), vec3(.88,.86,.82), uSnow); vec3 eve = mix(vec3(.62,.36,.14), vec3(.80,.47,.20), uSnow) * (.35 + .75 * vTone);
@@ -203,22 +221,22 @@ export function buildCity({ low, uniforms }) {
       gl_FragColor = vec4(c * (1. - vFog) + uFogC * vFog * .5, uDetail * min(1., .35 + .6 * vTone) * smoothstep(1., .72, abs(vSide)));
       #include <colorspace_fragment>
     }`,
-  }));
-  street.renderOrder = 1; group.add(street);
+  });
+  for (const [list, into] of [[outRoads, group], [inRoads, inner]]) { const street = new THREE.Mesh(bands(list, 0.009, 0.0026), streetMat); street.renderOrder = 1; into.add(street); }
 
   // --- streams and ponds
-  const stream = new THREE.Mesh(bands(extras.filter((e) => e.kind === 1).map((e) => ({ pts: e.pts, width: 0.0045, tone: 1 })), 0.02, 0.0014), new THREE.ShaderMaterial({
+  const streamMat = new THREE.ShaderMaterial({
     uniforms, vertexShader: LAY, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     fragmentShader: `uniform float uSnow, uEve, uDetail; varying float vTone, vSide, vFog; void main(){
       gl_FragColor = vec4(mix(vec3(.16,.30,.36), vec3(.10,.17,.24), uEve), uDetail * .8 * (1. - vFog) * smoothstep(1., .5, abs(vSide)));
       #include <colorspace_fragment>
     }`,
-  }));
-  group.add(stream);
+  });
+  parted(extras.filter((e) => e.kind === 1).map((e) => ({ pts: e.pts, width: 0.0045, tone: 1 })), inQ).forEach((list, i) => { if (list.length) (i ? inner : group).add(new THREE.Mesh(bands(list, 0.02, 0.0014), streamMat)); });
   const pondMat = dress(new THREE.MeshStandardMaterial({ color: 0x24444f, roughness: 0.12, metalness: 0.35 }), uniforms, { snow: 0.45, fade: 1 });
   for (const e of extras.filter((q) => q.kind === 2)) {
     const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(e.pts.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2), pondMat);
-    m.position.y = Math.max(...e.pts.map(([x, z]) => groundY(x, z))) + 0.0015; group.add(m);
+    m.position.y = Math.max(...e.pts.map(([x, z]) => groundY(x, z))) + 0.0015; (inQ(...e.pts[0]) ? inner : group).add(m);
   }
 
   // --- the town wall
@@ -256,8 +274,8 @@ export function buildCity({ low, uniforms }) {
     // an uneven crown: three rounded lumps
     const lump = (x, y, z, r) => new THREE.IcosahedronGeometry(r, low ? 0 : 1).translate(x, y, z);
     const crownGeo = mergeGeometries([lump(0, 0.15, 0, 0.78), lump(0.42, -0.2, 0.2, 0.58), lump(-0.36, -0.25, -0.24, 0.56)]);
-    const fir = instanced(new THREE.ConeGeometry(1, 1, 5, 1, true).translate(0, 0.5, 0), mat, firs), crown = instanced(crownGeo, leafy, crowns);
-    fir.receiveShadow = false; group.add(fir, crown);
+    two(firs, (l) => { const m = instanced(new THREE.ConeGeometry(1, 1, 5, 1, true).translate(0, 0.5, 0), mat, l); m.receiveShadow = false; return m; });
+    two(crowns, (l) => instanced(crownGeo, leafy, l));
   }
 
   // --- street lamps
@@ -265,11 +283,8 @@ export function buildCity({ low, uniforms }) {
     walk(s.pts, 0.045).forEach(([x, z], i) => { if ((i % (low ? 2 : 1)) === 0) lamps.push([x + 0.003, z, s.kind === 3 ? 0.9 : 0.55]); });
   }
   {
-    const pos = new Float32Array(lamps.length * 3), size = new Float32Array(lamps.length);
-    lamps.forEach(([x, z, s], i) => { pos.set([x, groundY(x, z) + 0.009, z], i * 3); size[i] = s; });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-    group.add(new THREE.Points(g, new THREE.ShaderMaterial({
+    const all = lamps;
+    const lampMat = new THREE.ShaderMaterial({
       uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `attribute float aSize; uniform float uPx, uFogD; varying float a; void main(){
         vec4 mv = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mv;
@@ -277,11 +292,18 @@ export function buildCity({ low, uniforms }) {
       fragmentShader: `uniform float uEve, uDetail; varying float a; void main(){
         float k = pow(max(0., 1. - length(gl_PointCoord - .5) * 2.), 2.4);
         gl_FragColor = vec4(vec3(1., .60, .24) * k * uEve * uDetail * a * .75, 1.); }`,
-    })));
+    });
+    for (const [lamps, into] of [[all.filter(([x, z]) => !inQ(x, z)), group], [all.filter(([x, z]) => inQ(x, z)), inner]]) {
+    const pos = new Float32Array(lamps.length * 3), size = new Float32Array(lamps.length);
+    lamps.forEach(([x, z, s], i) => { pos.set([x, groundY(x, z) + 0.009, z], i * 3); size[i] = s; });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    into.add(new THREE.Points(g, lampMat));
+    }
   }
 
   return {
-    group, obstacles, inTown,
+    group, inner, obstacles, inTown,
     /** 0 far away, 1 close: the city rises out of the relief while it fades in. */
     setDetail(v) { group.visible = v > 0.004; group.position.y = -(1 - v) * (1 - v) * 0.02; },
     counts: { houses: shown.length, streets: roads.length },
