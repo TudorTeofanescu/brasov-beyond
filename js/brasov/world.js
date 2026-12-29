@@ -159,7 +159,7 @@ function doorNotes(heading) {
       'At the bend a service lane turns right. The block stands beside it: L-shaped, marked A17 on postal addresses.',
       'The entrance is on the side facing the pedestrian street and Parcul Ursu.',
     ].map((t) => h('li', {}, t))),
-    h('p', { class: 'world__small' }, 'Exact door details are sent to confirmed guests.'));
+    h('p', { class: 'world__small' }, 'This is a personal pilot project. Nothing more exact than the block is published.'));
 }
 /** The short card of an everyday place. */
 function nearDetails(p, heading) {
@@ -220,7 +220,7 @@ function details(p, { heading = 'h3', show = null } = {}) {
       h('p', { class: 'world__small' }, `${p.distanceFromHomeKm} km from the apartment in a straight line. ${p.travelNote || ''}`)) : null,
     facts.children.length ? facts : null,
     isRoute(p) ? h('p', { class: 'world__small' }, NOT_FOR_NAV) : null,
-    h('button', { class: 'btn btn--solid world__ask', type: 'button', onclick: () => ask(p) }, p.kind === 'home' ? 'Request your stay' : 'Add to my request'),
+    h('button', { class: 'btn btn--solid world__ask', type: 'button', onclick: () => ask(p) }, p.kind === 'home' ? 'Send a request' : 'Add to my request'),
     p.kind === 'home' ? null : h('p', { class: 'world__small world__source' }, `Source: ${new URL(p.source).hostname.replace('www.', '')}`),
   ].filter(Boolean);
 }

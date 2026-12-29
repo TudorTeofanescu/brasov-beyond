@@ -1,21 +1,40 @@
 // The router. One page, several views; only one view's sections are shown at a
 // time. Which section belongs to which view is decided in data/content.js.
-import { views, shared, BRAND } from '../../data/content.js';
+// Every view also has a page of its own (stays.html and so on, written by
+// tools/build-pages.mjs), which opens straight into it. Moving between views
+// never reloads: the address is changed to the other page's instead. Old
+// addresses such as #stays or #rooms work from every page.
+import { views, shared, pages } from '../../data/content.js';
 
 const main = document.querySelector('main');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const watchers = [];
-const places = new Map(); // hash -> { view, y }, so Back returns to the same spot
-let current = views[0];
-let lastHash = location.hash;
-let viaLink = false; // a link was followed, as opposed to Back or Forward
-let handled = null; // a hash we set ourselves and have already scrolled to
+const places = new Map(); // address -> { view, y }, so Back returns to the same spot
+
+// Which view an address without a hash stands for.
+const byId = (id) => views.find((v) => v.id === id);
+const own = byId(document.documentElement.dataset.view) || views[0]; // the page we were loaded as
+const dir = location.pathname.replace(/[^/]*$/, '');
+// Preview frames only allow hashes; there the address keeps its file name.
+const paths = location.protocol.startsWith('http') && !/claude/.test(location.hostname);
+// Vercel serves stays.html as /stays; a plain local server needs the ending.
+const ending = /^(localhost|127\.|\[::1\])/.test(location.hostname) || /\.html$/.test(location.pathname) ? '.html' : '';
+const pathOf = (view) => (!paths ? location.pathname : dir + (pages[view.id].path && pages[view.id].path + ending));
+const viewAt = (pathname) => (paths && views.find((v) => pathOf(v) === pathname)) || own;
+
+let current = own;
+let here = ''; // the address we have already shown
+
+const address = () => location.pathname + location.hash;
+/** The address of a place. A view's own first section needs no hash. */
+const addressOf = ({ el, view }) => pathOf(view) + (paths && el.id === view.sections[0] ? '' : `#${el.id}`);
 
 export const currentView = () => current;
 export const onView = (fn) => { watchers.push(fn); fn(current); };
 
 const sectionOf = (el) => [...main.children].find((s) => s.contains(el));
 
+/** A hash or an id -> the node, its section and the view to show it in. */
 function resolve(hash) {
   let el = null;
   try { el = document.getElementById(decodeURIComponent(hash.replace(/^#/, ''))); } catch { /* malformed hash */ }
@@ -31,7 +50,7 @@ function show(view) {
   const listed = new Set(views.flatMap((v) => v.sections));
   for (const s of main.children) s.hidden = listed.has(s.id) && !view.sections.includes(s.id);
   document.documentElement.dataset.view = view.id;
-  document.title = view.title ? `${view.title} · ${BRAND}` : BRAND;
+  document.title = pages[view.id].title;
   watchers.forEach((fn) => fn(view));
 }
 
@@ -49,24 +68,59 @@ function focusHeading(node) {
 function go(place, y) {
   const changed = place.view !== current;
   if (changed) show(place.view);
-  if (y != null) scrollTo({ top: y, behavior: 'instant' });
-  else scrollToPlace(place, changed || reduced.matches ? 'instant' : 'smooth');
+  const move = (behavior) => (y != null ? scrollTo({ top: y, behavior: 'instant' }) : scrollToPlace(place, behavior));
+  if (changed || y != null) {
+    move('instant');
+    // A smooth scroll that was still running can push us on for a frame: settle again.
+    requestAnimationFrame(() => { if (place.view === current) move('instant'); });
+  } else move(reduced.matches ? 'instant' : 'smooth');
   if (changed) focusHeading(place.el);
 }
 
-const remember = (hash) => places.set(hash || '', { view: current, y: scrollY });
+const remember = (at) => places.set(at, { view: current, y: scrollY });
+
+/** Follow a link: new history entry, then the move itself. */
+function follow(place, focus) {
+  const next = addressOf(place);
+  if (next !== address()) {
+    remember(here);
+    here = next;
+    if (paths) history.pushState(null, '', next);
+    else location.hash = place.el.id; // the hashchange that follows finds it already shown
+  }
+  const changed = place.view !== current;
+  go(place);
+  if (focus && !changed) focusHeading(place.el);
+}
 
 /** Open the right view and go to a section, or to a node inside it. */
 export function scrollToSection(id, node) {
   const place = resolve(id);
   if (!place) return;
-  if (node) place.el = node;
-  if (location.hash !== `#${id}`) {
-    remember(location.hash);
-    handled = `#${id}`;
-    location.hash = id;
-  }
-  go(place);
+  follow(place);
+  if (node) go({ ...place, el: node });
+}
+
+// The address changed under us: Back, Forward, or a hash typed by hand.
+function arrive() {
+  const at = address();
+  if (at === here) return;
+  remember(here);
+  here = at;
+  const seen = places.get(at);
+  const place = location.hash ? resolve(location.hash) : resolve(viewAt(location.pathname).sections[0]);
+  if (!place) return;
+  if (shared.includes(place.section.id)) place.view = viewAt(location.pathname); // /city#request is shown in The City
+  go(seen ? { ...place, view: seen.view } : place, seen ? seen.y : null);
+  tidy(place);
+}
+
+// /stays#brasov shows The City, so call it /city#brasov.
+function tidy(place) {
+  if (!paths) return;
+  const proper = addressOf({ ...place, view: current });
+  if (proper !== address()) history.replaceState(null, '', proper);
+  here = proper;
 }
 
 export function initViews() {
@@ -83,34 +137,27 @@ export function initViews() {
   addEventListener('pagehide', () => restoration('auto'));
   addEventListener('pageshow', () => restoration('manual'));
 
-  addEventListener('click', (e) => {
-    const a = e.target.closest?.('a[href^="#"]');
-    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
-    viaLink = a.hash !== location.hash;
-    if (viaLink) remember(location.hash);
-  }, true);
-
-  addEventListener('hashchange', () => {
-    const hash = location.hash;
-    const back = !viaLink && hash !== handled;
-    if (back) remember(lastHash);
-    const seen = back && places.get(hash);
-    const skip = hash === handled;
-    lastHash = hash;
-    viaLink = false;
-    handled = null;
-    if (skip) return;
-    const place = resolve(hash || '#top');
-    if (place) go(seen ? { ...place, view: seen.view } : place, seen ? seen.y : null);
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="#"], a[data-view-link]');
+    if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
+    const place = resolve(a.dataset.viewLink ? byId(a.dataset.viewLink).sections[0] : a.hash);
+    if (!place) return;
+    e.preventDefault();
+    follow(place, true);
   });
+  addEventListener('popstate', arrive);
+  addEventListener('hashchange', arrive);
 
   // First visit
-  const first = resolve(location.hash);
-  show(first ? first.view : current);
+  const first = location.hash ? resolve(location.hash) : null;
+  show(first ? first.view : own);
+  here = address();
   if (first) {
+    tidy(first);
+    const at = here;
     let moved = false;
     for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, () => { moved = true; }, { once: true, passive: true });
-    const settle = () => { if (!moved && location.hash === lastHash) scrollToPlace({ ...first, view: current }, 'instant'); };
+    const settle = () => { if (!moved && address() === at) scrollToPlace({ ...first, view: current }, 'instant'); };
     settle();
     // Late fonts change heights above the target: correct once, unless the visitor has moved.
     document.fonts?.ready.then(settle);

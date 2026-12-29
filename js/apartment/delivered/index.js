@@ -1,9 +1,11 @@
 // Loads the model made in Blender (models/) and prepares its materials.
 //
-// models/manifest.json says which files exist, so nothing is probed. When the
-// evening bake arrives, put it in models/lightmaps-evening/ (same file names)
-// with models/view-360-evening.jpg and set
-//   "evening": { "lightmaps": "lightmaps-evening/", "view": "view-360-evening.jpg" }
+// models/manifest.json says which files exist, so nothing is probed. The GLB is
+// meshopt-compressed with WebP textures. Its objects name their lightmap
+// ("lightmaps/living.jpg"); "lightmapType" is the ending the files really have.
+// The evening bake has the same file names in its own folder. Weak devices
+// (quality "low") load only the time of day that is showing, and the other one
+// when somebody switches to it.
 import * as THREE from 'three';
 import { mirrorMaterial } from '../standin/mirrors.js';
 import { createFocus } from '../standin/materials.js';
@@ -12,7 +14,7 @@ import { createShared, lampUniforms, shade, ROOM_LAMPS, SHELL_LAMPS } from './sh
 import { placeHotspots } from './hotspots.js';
 
 const MODELS = new URL('../../../models/', import.meta.url);
-const GLB_BYTES = 9.2e6; // used when the server does not say
+const GLB_BYTES = 3.7e6; // used when the server does not say
 
 // These objects are groups with room to walk between their parts, so one box
 // round the whole would close the balcony. [x0, z0, x1, z1] of each part.
@@ -57,8 +59,10 @@ async function loadPicture(path, { size = 0, lightmap = false } = {}) {
 
 export async function loadDelivered({ manifest, data }, quality, progress) {
   const low = quality === 'low';
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const gltf = await new GLTFLoader().loadAsync(new URL(manifest.model || 'apartment.glb', MODELS).href, (e) => {
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js'),
+  ]);
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL(manifest.model || 'apartment.glb', MODELS).href, (e) => {
     progress(0.04 + 0.7 * Math.min(1, e.loaded / (e.lengthComputable && e.total ? e.total : GLB_BYTES)));
   });
   progress(0.78);
@@ -72,19 +76,54 @@ export async function loadDelivered({ manifest, data }, quality, progress) {
   root.traverse((o) => { if (o.isMesh) meshes.push(o); });
   const files = new Set(meshes.map((o) => about(o, 'lightmap')).filter((f) => typeof f === 'string'));
   const evening = manifest.evening || null;
-  const day = new Map();
-  const night = new Map();
+  const pictures = { day: new Map(), evening: new Map() };
+  const views = { day: null, evening: null };
+  const ending = (f) => (manifest.lightmapType ? f.replace(/\.\w+$/, manifest.lightmapType) : f);
+  const pathOf = (s, f) => ending(s === 'day' ? f : evening.lightmaps + f.split('/').pop());
+  const size = (f) => (low ? (f.includes('shell') ? 1536 : 768) : 0);
+  const viewSize = low ? 2048 : 0;
   let got = 0;
-  const count = files.size * (evening ? 2 : 1) + 1;
-  const tick = (v) => { progress(0.78 + 0.18 * (++got / count)); return v; };
-  const side = (f) => (low ? (f.includes('shell') ? 1536 : 768) : 0);
-  const jobs = [...files].map(async (f) => { day.set(f, tick(await loadPicture(f, { size: side(f), lightmap: true }))); });
-  if (evening) jobs.push(...[...files].map(async (f) => { night.set(f, tick(await loadPicture(evening.lightmaps + f.split('/').pop(), { size: side(f), lightmap: true }).catch(() => null))); }));
-  const [viewDay, viewEvening] = await Promise.all([
-    loadPicture(manifest.view, { size: low ? 2048 : 0 }).then(tick),
-    evening?.view ? loadPicture(evening.view, { size: low ? 2048 : 0 }).catch(() => null) : null,
-    ...jobs,
-  ]);
+  let count = 1;
+  const tick = (v) => { progress(0.78 + 0.18 * Math.min(1, ++got / count)); return v; };
+  /** Loads what is missing of one time of day; true when all of it is there. */
+  const fetchSide = async (s) => {
+    const view = s === 'day' ? manifest.view : evening.view;
+    await Promise.all([
+      ...[...files].filter((f) => !pictures[s].get(f)).map(async (f) => {
+        const t = await loadPicture(pathOf(s, f), { size: size(f), lightmap: true }).catch(() => null);
+        if (gone) t?.dispose(); else if (t) pictures[s].set(f, tick(t));
+      }),
+      view && !views[s] && loadPicture(view, { size: viewSize }).catch(() => null).then((t) => { if (gone) t?.dispose(); else views[s] = tick(t); }),
+    ]);
+    return pictures[s].size === files.size && Boolean(views[s] || !view);
+  };
+  let gone = false;
+  // The page keeps the time of day on <html>; it rests in the evening.
+  const start = globalThis.document?.documentElement.dataset.time === 'day' ? 'day' : 'evening';
+  const sides = !evening ? ['day'] : low ? [start] : ['day', 'evening'];
+  count = (files.size + 1) * sides.length;
+  const whole = await Promise.all(sides.map(fetchSide));
+  if (low && evening && !whole[0]) { sides.push(start === 'day' ? 'evening' : 'day'); whole.push(await fetchSide(sides[1])); }
+  if (!sides.some((s, i) => whole[i])) throw new Error('the lightmaps did not load');
+  const loaded = new Set(sides);
+  // Until the other time of day is asked for, the loaded one stands in for it.
+  const late = []; // [side, file, put(texture)]
+  const either = (s, f) => pictures[s].get(f) || ((s === 'day' || sides.length === 1) && pictures[s === 'day' ? 'evening' : 'day'].get(f)) || null;
+  let sky = null;
+  let coming = null;
+  /** Weak devices: brings the other time of day. Resolves to true when it is in place. */
+  const bring = (s) => {
+    if (loaded.has(s)) return Promise.resolve(true);
+    coming ??= fetchSide(s).then((ok) => {
+      coming = null;
+      if (gone || !ok) return false; // the next switch tries again
+      late.forEach(([side, f, put]) => { if (side === s) put(pictures[s].get(f)); });
+      if (views[s]) sky?.setPicture(s, views[s]);
+      loaded.add(s);
+      return true;
+    });
+    return coming;
+  };
 
   // ---- Rooms -----------------------------------------------------------------
   const rooms = data.rooms.map(({ obstacles: _o, ...r }) => ({ ...r, name: NAMES[r.id] || r.name, polygon: r.polygon.map((p) => [...p]) }));
@@ -143,6 +182,7 @@ export async function loadDelivered({ manifest, data }, quality, progress) {
     if (src.name === 'mirror' && byId.has(room)) {
       // Mirrors show the room itself, corrected for the size of the room.
       o.geometry.applyMatrix4(o.matrixWorld);
+      o.geometry.deleteAttribute('normal'); // stored in 8 bits; these are made anew in full
       o.geometry.computeVertexNormals();
       o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
       if (o.parent !== root) root.attach(o);
@@ -163,10 +203,12 @@ export async function loadDelivered({ manifest, data }, quality, progress) {
       const metal = m.metalness > 0.5;
       const glassy = m.transparent;
       const entry = { material: m, room, reflect: metal ? 1 : glassy ? 0.9 : src.name === 'ceramic' ? 0.12 : m.roughness < 0.3 ? 0.3 : m.roughness < 0.55 ? 0.22 : 0.12 };
-      if (day.get(map) && o.geometry.attributes.uv1) {
-        m.lightMap = day.get(map);
+      if (either('day', map) && o.geometry.attributes.uv1) {
+        m.lightMap = either('day', map);
+        const eve = { value: evening ? either('evening', map) : null };
+        if (sides.length === 1 && evening) late.push(['day', map, (t) => { m.lightMap = t; }], ['evening', map, (t) => { eve.value = t; }]);
         m.lightMapIntensity = 4 * Math.PI; // stored divided by 4; three divides by pi
-        shade(m, shared, { lamps: lampsFor(between ? 'shell' : room), size: between ? SHELL_LAMPS : ROOM_LAMPS, walls: between, evening: night.get(map) || null });
+        shade(m, shared, { lamps: lampsFor(between ? 'shell' : room), size: between ? SHELL_LAMPS : ROOM_LAMPS, walls: between, evening: eve });
       }
       if (src.name === 'glow') entry.glow = [1.6, 7];
       else if (src.name === 'glowsoft') entry.glow = [0.9, 3];
@@ -199,11 +241,13 @@ export async function loadDelivered({ manifest, data }, quality, progress) {
   const box = new THREE.Box3().setFromObject(root);
   return {
     root, rooms, doors, tour, obstacles, focus, shared, materials, mirrors, lamps,
-    view: { day: viewDay, evening: viewEvening },
+    view: { day: views.day || views.evening, evening: evening ? views.evening || (sides.length === 1 ? views.day : null) : null },
+    times: { loaded, bring, onSky(s) { sky = s; if (s && views.day && views.evening) { s.setPicture('day', views.day); s.setPicture('evening', views.evening); } } },
     hotspots: placeHotspots(rooms, nodeBox),
     bounds: data.bounds || { min: box.min.toArray(), max: box.max.toArray() },
     dispose() {
-      const textures = new Set([viewDay, viewEvening, ...day.values(), ...night.values()]);
+      gone = true;
+      const textures = new Set([views.day, views.evening, ...pictures.day.values(), ...pictures.evening.values()]);
       const mats = new Set([...meshes.map((o) => o.material), ...made.values()]);
       gltf.parser.getDependencies('texture').then((l) => l.forEach((t) => t?.dispose())).catch(() => {});
       meshes.forEach((o) => o.geometry.dispose());

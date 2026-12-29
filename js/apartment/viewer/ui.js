@@ -103,7 +103,7 @@ export function createFallback({ rooms, doors, message, onStay, onRetry }) {
     h('div', { class: 'v-fallback-plan' }, plan.svg),
     h('div', { class: 'v-fallback-side' }, line, list.ul,
       h('div', { class: 'v-poster-actions' },
-        h('button', { type: 'button', class: 'v-cta v-cta--solid', onclick: onStay }, 'Request your stay'),
+        h('button', { type: 'button', class: 'v-cta v-cta--solid', onclick: onStay }, 'Send a request'),
         onRetry ? h('button', { type: 'button', class: 'v-cta', onclick: onRetry }, 'Try again') : null)));
   return { el, select };
 }
@@ -156,7 +156,7 @@ export function createUI({ model, touch, actions }) {
     map.classList.toggle('is-closed', !open);
     mapToggle.setAttribute('aria-expanded', String(open));
   }
-  const stay = h('button', { type: 'button', class: 'v-cta v-cta--solid v-stay', onclick: () => actions.stay() }, 'Request your stay');
+  const stay = h('button', { type: 'button', class: 'v-cta v-cta--solid v-stay', onclick: () => actions.stay() }, 'Send a request');
   const corner = h('div', { class: 'v-corner' }, map, stay);
 
   // Bottom centre: tour caption, measuring, first hint

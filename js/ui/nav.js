@@ -50,7 +50,7 @@ export function initNav() {
   button.addEventListener('click', () => setMenu(menu.hidden));
   // Unlock before the browser follows the link.
   document.addEventListener('click', (e) => {
-    if (!menu.hidden && e.target.closest('a[href^="#"]')) setMenu(false);
+    if (!menu.hidden && e.target.closest('a[href^="#"], a[data-view-link]')) setMenu(false);
   }, true);
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !menu.hidden) { setMenu(false); button.focus(); }

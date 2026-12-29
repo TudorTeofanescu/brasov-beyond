@@ -59,7 +59,7 @@ function experience(x) {
   add.dataset.interest = x.id;
   return el('li', { className: 'exp' },
     el('h3', { id: `exp-${x.id}`, textContent: x.title }),
-    el('p', { textContent: x.copy }),
+    el('div', { className: 'exp__copy' }, el('p', { textContent: x.copy }), el('p', { className: 'exp__ask' }, el('span', { textContent: 'Ask us to arrange it. ' }), x.ask)),
     el('div', { className: 'exp__side' }, el('span', { className: 'exp__season', textContent: x.season }), add));
 }
 
@@ -92,7 +92,7 @@ function tick(x) {
 function home(h) {
   return el('li', { className: 'home' },
     el('h2', { textContent: h.title }),
-    el('div', { className: 'home__about' }, el('p', { className: 'home__where', textContent: h.where }), el('p', { textContent: h.copy })),
+    el('div', { className: 'home__about' }, el('p', { className: 'home__where', textContent: h.where }), el('p', { textContent: h.copy }), el('p', { className: 'home__status', textContent: h.status })),
     el('div', { className: 'home__links' }, ...h.links.map(([text, hash], i) => el('a', { className: i ? 'home__link' : 'btn', href: `#${hash}`, textContent: text }))));
 }
 
@@ -101,7 +101,8 @@ function navigation() {
   const named = views.filter((v) => v.title);
   const link = (id, text, props = {}) => el('a', { href: `#${id}`, textContent: text, ...props });
   const viewLink = (v) => {
-    const a = link(v.sections[0], v.title);
+    // A real address, for new tabs and sharing; a plain click stays on this page (views.js).
+    const a = el('a', { href: `${v.id}.html`, textContent: v.title });
     a.dataset.viewLink = v.id;
     return a;
   };

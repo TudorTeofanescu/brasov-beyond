@@ -2,12 +2,47 @@
 // js/ui/render.js. Areas come from the apartment's floor plan.
 // Facts about Brașov were checked against data/brasov.js (sources are there).
 
-export const BRAND = 'Carpenului 11';
+export const BRAND = 'Brașov & Beyond';
+
+// The request form sends an email through Web3Forms (https://web3forms.com).
+// To switch it on: open web3forms.com, enter the email address that should
+// receive the requests, and paste the access key that arrives by email here.
+// The key is public by design: it can only send mail to that address, and it
+// does not reveal the address. Never write the address itself in this repository.
+// While it is empty nothing is sent, and the form says so.
+export const FORM_ACCESS_KEY = '';
+
+// Address, title and description of each page. After a change here, run
+// `node tools/build-pages.mjs`: it writes them into index.html, stays.html,
+// city.html and whats-on.html.
+export const SITE_URL = 'https://brasov-beyond.vercel.app';
+export const pages = {
+  home: {
+    path: '',
+    title: 'Brașov & Beyond',
+    description: 'A guide to Brașov, Romania: the old town and the mountains on a 3D map, what is on, and one home in the making. A personal pilot project, with no offers and nothing to book.',
+  },
+  stays: {
+    path: 'stays',
+    title: 'Stays · Brașov & Beyond',
+    description: 'Walk through a design preview of Carpenului 11, a two-bedroom apartment in Brașov, in 3D. Not yet renovated, registered or bookable: a personal pilot project.',
+  },
+  city: {
+    path: 'city',
+    title: 'The City · Brașov & Beyond',
+    description: 'Brașov on a 3D map: the old town, hiking and bike routes, mountain cabins, skiing in Poiana Brașov, and how to do each of them yourself.',
+  },
+  'whats-on': {
+    path: 'whats-on',
+    title: 'What’s On · Brașov & Beyond',
+    description: 'Concerts, festivals and races in and around Brașov that are worth planning a journey around, each with a link to its official page.',
+  },
+};
 
 // The structure of the site. Each view shows its sections in this order; the
 // first one is the view's own address (#stays opens Stays). To move a section
 // to another view, move its id to another list: links, menu, footer and old
-// addresses follow. Ids are the <section id> values in index.html.
+// addresses follow. After a change run `node tools/build-pages.mjs`. Ids are the <section id> values in index.html.
 export const views = [
   { id: 'home', sections: ['top', 'place', 'doors', 'host'] },
   { id: 'stays', title: 'Stays', sections: ['stays', 'apartment', 'rooms', 'film'] },
@@ -31,7 +66,8 @@ export const homes = [
   {
     title: 'Carpenului 11',
     where: 'Răcădău, at the foot of Mount Tâmpa',
-    copy: 'Two bedrooms, about 68 m², and a winter balcony facing the hills.',
+    copy: 'Two bedrooms, about 68 m², and a winter balcony facing the hills. Carpenului means “of the hornbeam”: the street carries the name of the tree.',
+    status: 'In design. Not yet renovated, registered or bookable.',
     links: [['Walk through it', 'apartment'], ['See the rooms', 'rooms']],
   },
 ];
@@ -102,24 +138,29 @@ export const rooms = [
   },
 ];
 
-// `interest` is the label in the enquiry form and the value features send in
+// `copy` tells visitors how to do it themselves: that is the default. `ask` is
+// the optional part, considered case by case. Promise nothing here: no
+// reservations, no packages, no prices.
+// `interest` is the label in the request form and the value features send in
 // `c11:request-stay`. `match` lists other words that select the same interest.
 export const experiences = [
   {
     id: 'skiing',
     interest: 'Skiing',
     match: ['ski', 'snowboard', 'poiana'],
-    title: 'Skiing, with a teacher',
+    title: 'Skiing in Poiana Brașov',
     season: 'Early December to early April',
-    copy: 'Our friends are ski instructors. They collect you at the door, take you up to Poiana Brașov, about 12 km from the city, and teach you at your pace. It can be your first morning on snow or your thirtieth winter.',
+    copy: 'The slopes are about 12 km from the city. Bus 20 goes up from Livada Poștei, at the northern end of the old town. Check the snow and the lifts on the day you go.',
+    ask: 'We have friends who are ski instructors. We can ask whether one of them is free to teach you.',
   },
   {
     id: 'short-walk',
     interest: 'Short mountain walk',
     match: ['short'],
-    title: 'A short walk, from the door',
+    title: 'A short walk under Tâmpa',
     season: 'All year',
-    copy: 'Two walks you can do on your own. La Iepure is a park at the edge of the forest, about 20 minutes up the valley. The promenade under Tâmpa follows the old town wall for about a kilometre, and you can reach it on foot over the saddle from Răcădău.',
+    copy: 'Two walks need no guide. La Iepure is a park at the edge of the forest, at the top of the Răcădău valley. The promenade under Tâmpa follows the old town wall for about a kilometre. Both are on the map.',
+    ask: 'Tell us how far you like to walk, and we can suggest which one.',
   },
   {
     id: 'long-walk',
@@ -127,7 +168,8 @@ export const experiences = [
     match: ['long', 'hike', 'hiking', 'mountain day'],
     title: 'A long day in the mountains',
     season: 'Early summer to autumn',
-    copy: 'Piatra Mare, Postăvaru or the white limestone of Piatra Craiului, on a route chosen for your legs and the weather. We plan the transport, the food and the hour you turn back.',
+    copy: 'Piatra Mare, Postăvaru, or the white limestone of Piatra Craiului. The map shows the routes with their length and climb. Take a proper hiking map, check the weather, and start early.',
+    ask: 'We can help you choose a route for your legs and the season.',
   },
   {
     id: 'mountain-biking',
@@ -135,15 +177,17 @@ export const experiences = [
     match: ['bike', 'biking', 'cycling'],
     title: 'Mountain biking',
     season: 'When the trails are dry',
-    copy: 'Tell us how you ride, from an easy forest road to a steep descent. We suggest a trail to match and look for the right bike and someone to ride with.',
+    copy: 'From easy forest roads to steep descents. The trails are on the map, each with its difficulty and a source to read before you ride.',
+    ask: 'Tell us how you ride, and we can suggest a trail to match.',
   },
   {
     id: 'mountain-cabins',
     interest: 'Mountain cabins',
     match: ['cabin', 'cabana', 'hut', 'refuge'],
-    title: 'A night in a mountain cabin',
-    season: 'On request, depending on snow and opening times',
-    copy: 'Walk up, eat something hot, and come down the same day or the next morning. We check which cabins are open and ask for the beds.',
+    title: 'A mountain cabin',
+    season: 'Depends on snow and opening times',
+    copy: 'Walk up, eat something hot, and come down the same day or the next morning. Call the cabin before you set out: opening times change, and beds fill up at weekends.',
+    ask: 'If the language is a problem, we can try to find out whether a cabin is open.',
   },
   {
     id: 'old-town',
@@ -151,7 +195,8 @@ export const experiences = [
     match: ['old town', 'christmas', 'market', 'centre', 'center'],
     title: 'The old town and its Christmas market',
     season: 'All year. Market from late November to early January',
-    copy: 'Council Square has held markets since 1364. In December it fills with lights and wooden stalls, with the Black Church beside it and Saxon houses all around.',
+    copy: 'Council Square has held markets since 1364. In December it fills with lights and wooden stalls, with the Black Church beside it and Saxon houses all around. You need no ticket, only a warm coat.',
+    ask: 'We can tell you what we know about this year’s dates.',
   },
   {
     id: 'pietonala',
@@ -159,15 +204,17 @@ export const experiences = [
     match: ['pietonal', 'communist', 'pedestrian'],
     title: 'The communist‑era pedestrian street',
     season: 'All year',
-    copy: 'The pietonala is the pedestrian spine of our own neighbourhood, planned in the late 1980s, a few minutes from the door. The old town leaves this part of the story out. Some of it may be closed while the city rebuilds it as a greener park.',
+    copy: 'The pietonala is the pedestrian spine of Răcădău, planned in the late 1980s. The old town leaves this part of the story out. Walk it from end to end. Some of it may be closed while the city rebuilds it as a greener park.',
+    ask: 'We can tell you more about what you are looking at.',
   },
   {
     id: 'city-tour',
     interest: 'City tour',
     match: ['tour', 'city'],
-    title: 'The city, with someone who knows it',
+    title: 'The city on foot',
     season: 'All year',
-    copy: 'A private tour at your speed: the towers above the walls, the Black Church, and Rope Street, little more than a metre wide. Tell us what interests you and we plan the route around it.',
+    copy: 'The towers above the walls, the Black Church, and Rope Street, little more than a metre wide. All of them are on the map, close enough together for one unhurried day.',
+    ask: 'Tell us what interests you, and we can see whether someone could show you around.',
   },
   {
     id: 'dining',
@@ -175,7 +222,8 @@ export const experiences = [
     match: ['dining', 'restaurant', 'food', 'italian', 'romanian', 'dinner'],
     title: 'Dinner, from Romanian to Italian',
     season: 'All year',
-    copy: 'One night it is traditional Romanian cooking, the next it is serious Italian. We recommend the restaurant, reserve the table and tell you what to order.',
+    copy: 'One night traditional Romanian cooking, the next serious Italian. Choose a place you like and reserve your table with the restaurant directly.',
+    ask: 'We can suggest places for your taste. We do not reserve tables.',
   },
   {
     id: 'transfers',
@@ -183,7 +231,8 @@ export const experiences = [
     match: ['airport', 'transfer', 'driver', 'car'],
     title: 'The road from the airport',
     season: 'All year',
-    copy: 'Brașov has its own airport, about 10 km from the city. Bucharest is about two and a half hours by road. Send us your flight and we arrange the driver, both ways.',
+    copy: 'Brașov has its own airport, about 10 km from the city. Bus A1 links it with the railway station and Livada Poștei. Bucharest is about two and a half hours by road.',
+    ask: 'With a late flight or a lot of luggage, ask, and we will see what is possible.',
   },
   {
     id: 'other',
@@ -191,12 +240,15 @@ export const experiences = [
     match: ['else', 'other', 'request'],
     title: 'Anything else',
     season: 'Any season',
-    copy: 'A birthday, a babysitter, a piano for one evening. Ask, and we will tell you plainly whether we can do it.',
+    copy: 'Something the guide does not answer, or a plan that needs a local eye.',
+    ask: 'Write to us, and we will tell you plainly whether we can help.',
   },
 ];
 
-// The ticks in the request form: every experience, and an event. Ids are stable.
+// The ticks in the request form: the first home, every experience, and an event. Ids are stable.
+export const HOME_INTEREST = 'home';
 export const interests = [
+  { id: HOME_INTEREST, interest: 'The first home, Carpenului 11', title: 'Carpenului 11', match: ['carpenului', 'apartment'] },
   ...experiences.slice(0, -1),
   { id: 'event', interest: 'An event', title: 'An event', match: ['event', 'concert', 'festival'] },
   ...experiences.slice(-1),
@@ -208,21 +260,21 @@ export const seasons = [
     title: 'Winter',
     months: 'December to February',
     days: 'Afternoons of about 1 to 3 °C',
-    copy: 'Ski in the morning with your instructor. Walk the Christmas market in December. Come home cold and find the lamps on.',
+    copy: 'Ski in the morning, up in Poiana Brașov. Walk the Christmas market in December. The town is at its best after dark, with snow on the roofs.',
   },
   {
     id: 'spring',
     title: 'Spring',
     months: 'March to May',
     days: 'Afternoons of about 8 to 19 °C',
-    copy: 'Snow stays on the heights while the town moves its tables outside. These are good weeks for city tours and short forest walks.',
+    copy: 'Snow stays on the heights while the town moves its tables outside. These are good weeks for the old town and short forest walks.',
   },
   {
     id: 'summer',
     title: 'Summer',
     months: 'June to August',
     days: 'Afternoons of about 22 to 25 °C',
-    copy: 'Long days for the high trails, started early. Dinner in the old town, then the balcony until it is properly dark.',
+    copy: 'Long days for the high trails, started early. Dinner in the old town, outside, until it is properly dark.',
   },
   {
     id: 'autumn',

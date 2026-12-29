@@ -252,6 +252,7 @@ async function createFlight({ el, still, touch, progress, time, gone, onLost }) 
       document.removeEventListener('visibilitychange', onVisible);
       canvas.removeEventListener('webglcontextlost', lost);
     });
+    lighting.onChange = wake; // phones: the other time of day arrived
     wake();
     return { wake, dispose };
   } catch (err) {

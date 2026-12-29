@@ -1,11 +1,23 @@
 <!DOCTYPE html>
-<html lang="en" data-time="evening">
+<html lang="en" data-time="evening" data-view="home">
 <head>
 <meta charset="utf-8">
-<title>Carpenului 11</title>
-<meta name="claude:search" content="A visitor site for Brașov, Romania, in three sections. Stays presents Carpenului 11, a private two-bedroom apartment, with an interactive 3D walkthrough, room pages and a film. The City has a 3D map of the old town and mountains, experiences such as skiing, walks, biking and dining, and the seasons. What’s On lists dated events with official links. One request form composes an enquiry for a stay; everything is arranged on request. Dark spruce and brass, like a winter evening in the Carpathians.">
+<!--page-head-->
+<title>Brașov &amp; Beyond</title>
+<meta name="description" content="A guide to Brașov, Romania: the old town and the mountains on a 3D map, what is on, and one home in the making. A personal pilot project, with no offers and nothing to book.">
+<meta name="claude:search" content="A guide to Brașov, Romania: the old town and the mountains on a 3D map, what is on, and one home in the making. A personal pilot project, with no offers and nothing to book.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://brasov-beyond.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brașov &amp; Beyond">
+<meta property="og:title" content="Brașov &amp; Beyond">
+<meta property="og:description" content="A guide to Brașov, Romania: the old town and the mountains on a 3D map, what is on, and one home in the making. A personal pilot project, with no offers and nothing to book.">
+<meta property="og:url" content="https://brasov-beyond.vercel.app/">
+<meta property="og:image" content="https://brasov-beyond.vercel.app/media/film.jpg">
+<meta property="og:image:alt" content="Design preview: the living room, rendered from the 3D model">
+<meta name="twitter:card" content="summary_large_image">
+<!--/page-head-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A private apartment in Brașov, Romania, a 3D map of the city and its mountains, and the few events worth travelling for. We arrange the rest.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230d1513' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23d8a548' d='M7 5h7v22H7zM18 5h7v22h-7z'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0d1513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,18 +35,19 @@
 } }
 </script>
 <script type="module" src="js/main.js"></script>
+<script defer src="js/analytics.js"></script>
 </head>
 <body>
 <a class="skip" href="#place">Skip to content</a>
 
 <header class="bar" id="bar">
-  <a class="bar__mark" href="#top">Carpenului <span>11</span></a>
+  <a class="bar__mark" href="#top">Brașov <span>&amp;</span> Beyond</a>
   <nav class="bar__links" id="bar-links" aria-label="Sections"></nav>
   <div class="daylight" role="group" aria-label="Light on the page">
     <button type="button" data-time-set="0" aria-pressed="false">Day</button>
     <button type="button" data-time-set="1" aria-pressed="true">Evening</button>
   </div>
-  <a class="btn btn--solid bar__cta" href="#request">Request your stay<span class="count" data-count hidden></span></a>
+  <a class="btn btn--solid bar__cta" href="#request">Send a request<span class="count" data-count hidden></span></a>
   <button class="bar__menu" type="button" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
   <div class="bar__progress" id="progress" aria-hidden="true"></div>
 </header>
@@ -45,7 +58,7 @@
     <button type="button" data-time-set="0" aria-pressed="false">Day</button>
     <button type="button" data-time-set="1" aria-pressed="true">Evening</button>
   </div>
-  <a class="btn btn--solid" href="#request">Request your stay</a>
+  <a class="btn btn--solid" href="#request">Send a request</a>
 </div>
 
 <main>
@@ -71,12 +84,16 @@
     <div class="hero__scrim" aria-hidden="true"></div>
   </div>
   <div class="hero__copy">
-    <h1 class="name" aria-label="Carpenului 11"><span class="name__word" aria-hidden="true"><i>C</i><i>a</i><i>r</i><i>p</i><i>e</i><i>n</i><i>u</i><i>l</i><i>u</i><i>i</i></span> <span class="name__no" aria-hidden="true">11</span></h1>
+    <aside class="pilot" aria-labelledby="pilot-title">
+      <h2 id="pilot-title">A pilot project</h2>
+      <p>This is a personal project in the making. The apartment is not yet renovated, registered or bookable. Nothing on this site is a real offer, and there are no prices. Pictures and 3D are design previews. <a href="imprint.html">About this project</a></p>
+    </aside>
+    <h1 class="name" aria-label="Brașov &amp; Beyond"><span class="name__word" aria-hidden="true"><i>B</i><i>r</i><i>a</i><i>ș</i><i>o</i><i>v</i></span> <span class="name__word name__word--beyond" aria-hidden="true"><b>&amp;</b> <i>B</i><i>e</i><i>y</i><i>o</i><i>n</i><i>d</i></span></h1>
     <div class="hero__row">
-      <p>Two bedrooms facing the hills in Brașov, Romania. We arrange the rest.</p>
+      <p>The old town, the mountains and what is on, in one guide. And a first home, in the making.</p>
       <div class="hero__actions">
-        <a class="btn btn--solid" href="#request">Request your stay</a>
-        <a class="btn" href="#apartment">Step inside</a>
+        <a class="btn btn--solid" href="#city">Explore the city</a>
+        <a class="btn" href="#apartment">Step inside the first home</a>
       </div>
     </div>
   </div>
@@ -84,8 +101,8 @@
 </section>
 
 <section class="place wrap" id="place">
-  <h2>A private apartment at the foot of Mount&nbsp;Tâmpa, with the hills at the window and a host who arranges <em>everything</em>.</h2>
-  <p>Carpenului means “of the hornbeam”. The street carries the name of the tree.</p>
+  <h2>A guide to Brașov and the mountains around it, made so you can do everything on <em>your own</em>.</h2>
+  <p>When you would rather have help, ask. A person reads every request and tells you plainly whether it can be done.</p>
 </section>
 
 <section class="doors wrap" id="doors" aria-labelledby="doors-title">
@@ -93,11 +110,11 @@
   <div class="doors__row">
     <a class="door" href="#stays">
       <span class="door__way" aria-hidden="true"><svg viewBox="0 0 300 440" preserveAspectRatio="xMidYMid slice"><path fill="#8a6a3a" d="M0 0h300v440H0z"/><path fill="#a98246" d="M0 0h300v330H0z"/><path fill="#2f4b4f" d="M128 70h136v150H128z"/><path fill="#4d6a66" d="M128 160c30-34 52-14 76-36s40-6 60-20v116H128z"/><path fill="#dfe3da" d="M128 192c40-22 88-4 136-20v48H128z"/><path fill="#e9dcc0" d="M192 70h6v150h-6zM122 64h148v6H122zM122 220h148v8H122z"/><path fill="#f0c670" d="M150 252h60l16 44h-92z"/><path fill="#5c4323" d="M178 296h5v84h-5z"/><path fill="#6b3a26" d="M196 326h104v76H196z"/><path fill="#83482f" d="M196 316h104v34H196zM184 340h22v62h-22z"/><path fill="#5f4522" d="M0 400h300v40H0z"/></svg><span class="door__leaf"></span></span>
-      <span class="door__text"><span class="door__name">Stays</span><span class="door__copy">A private apartment you can walk through in 3D, room by room.</span><span class="door__line">First home: Carpenului 11</span></span>
+      <span class="door__text"><span class="door__name">Stays</span><span class="door__copy">A home in the making. Walk through its design in 3D, room by room.</span><span class="door__line">First home: Carpenului 11</span></span>
     </a>
     <a class="door" href="#city">
       <span class="door__way" aria-hidden="true"><svg viewBox="0 0 300 440" preserveAspectRatio="xMidYMid slice"><path fill="#29423f" d="M0 0h300v440H0z"/><g fill="#f2efe8"><circle cx="150" cy="42" r="1.4"/><circle cx="206" cy="74" r="1"/><circle cx="262" cy="36" r="1.6"/><circle cx="118" cy="88" r="1"/><circle cx="238" cy="112" r="1.1"/></g><path fill="#4b625c" d="M0 230l44-46 30 20 58-88 40 52 26-22 48 60 54-34v268H0z"/><path fill="#20332f" d="M0 300c60-50 96-66 150-92 44-14 88 34 150 60v172H0z"/><path fill="#0d1614" d="M92 440V322l12-10V268l14-26 14 26v44h54l26-34 26 34v128z"/><path fill="#b5553a" d="M186 440v-74l30-34 30 34v74zM250 440v-52l28-30 30 30v52z"/><path fill="#82402d" d="M126 440v-58l28-32 30 32v58z"/><g fill="#ffd684"><path d="M209 380h6v14h-6zM218 380h6v14h-6zM148 396h5v12h-5zM274 402h6v12h-6zM115 282h6v14h-6z"/></g></svg><span class="door__leaf"></span></span>
-      <span class="door__text"><span class="door__name">The City</span><span class="door__copy">The mountains and the old town on a 3D map, and what we can arrange in both.</span><span class="door__line">Here all year</span></span>
+      <span class="door__text"><span class="door__name">The City</span><span class="door__copy">The mountains and the old town on a 3D map, and how to enjoy both.</span><span class="door__line">Here all year</span></span>
     </a>
     <a class="door" href="#whats-on">
       <span class="door__way" aria-hidden="true"><svg viewBox="0 0 300 440" preserveAspectRatio="xMidYMid slice"><path fill="#1a1210" d="M0 0h300v440H0z"/><path fill="#d8a548" opacity=".22" d="M196 0h20l78 372H96z"/><path fill="#d8a548" opacity=".3" d="M200 0h10l48 372H140z"/><path fill="#7a3626" d="M0 0h120c-6 120-34 220-60 372H0zM300 0h-26c2 130 8 240 26 372z"/><path fill="#94442f" d="M26 0h20C44 130 30 250 20 372H6C22 250 26 120 26 0zM84 0h16C94 120 74 230 56 340H46C70 220 82 110 84 0z"/><path fill="#94442f" d="M0 0h300v30c-24 22-52 22-75 0-24 22-52 22-75 0-24 22-52 22-75 0-24 22-52 22-75 0z"/><path fill="#5a4320" d="M0 372h300v68H0z"/><ellipse cx="198" cy="384" rx="78" ry="11" fill="#d8a548" opacity=".75"/><path fill="#0d0a08" d="M146 300h92c18 0 22 8 22 20H146zM150 320h6v62h-6zM246 320h6v62h-6zM148 296l92-44 8 6-78 40zM196 320h4v50h-4z"/></svg><span class="door__leaf"></span></span>
@@ -109,7 +126,7 @@
 <section class="mast" id="stays" aria-labelledby="stays-title">
   <div class="wrap mast__head">
     <h1 id="stays-title">Stays</h1>
-    <p>One home to begin with. Walk through it here before you decide anything.</p>
+    <p>One home to begin with, still on the drawing board. You can walk through the design, but you cannot book it yet.</p>
   </div>
   <ul class="wrap homes" id="homes-list">
     <li class="home home--next">
@@ -162,7 +179,7 @@
 <section class="mast" id="city" aria-labelledby="city-title">
   <div class="wrap mast__head">
     <h1 id="city-title">The City</h1>
-    <p>What is here on any day you come: a walled town, the forest above it and people who can show you both.</p>
+    <p>What is here on any day you come: a walled town, the forest above it and the ways into both.</p>
   </div>
   <nav class="wrap jump" data-jump aria-label="In this section"></nav>
 </section>
@@ -184,7 +201,7 @@
 <section class="experiences" id="experiences" aria-labelledby="exp-title">
   <div class="wrap head">
     <h2 id="exp-title">What would you like to <em>do</em>?</h2>
-    <p>Add whatever appeals. It goes into your request, and we arrange it before you arrive.</p>
+    <p>Each of these you can do yourself, and here is how. If you would rather ask us to arrange something, add it to a request. We look at each one case by case.</p>
   </div>
   <ul class="wrap" id="exp-list"></ul>
 </section>
@@ -202,7 +219,7 @@
   <div class="wrap programme" id="programme">
     <div class="waiting">
       <h2>Programme being <em>confirmed</em></h2>
-      <p>We list an event once its date and organiser are checked. Until then, tell us when you are coming and we will write back with what is on.</p>
+      <p>We list an event once its date and organiser are checked. Until then, you can ask us about your dates.</p>
       <a class="btn" href="#request">Ask about your dates</a>
     </div>
   </div>
@@ -218,42 +235,43 @@
 
 <section class="host wrap" id="host" aria-labelledby="host-title">
   <div class="host__main">
-    <h2 id="host-title">You ask. We <em>arrange</em>.</h2>
+    <h2 id="host-title">Do it yourself, or <em>ask</em></h2>
     <ol>
-      <li><h3>Tell us dates and wishes</h3><p>When you would like to come, who is with you, and what you hope to do.</p></li>
-      <li><h3>We suggest the days</h3><p>You receive ideas for the mountain, the table and the evening. Pick what you like; each is arranged on request.</p></li>
-      <li><h3>A host meets you</h3><p>Someone is there when you arrive, with the keys, and stays within reach until you leave.</p></li>
+      <li><h3>Use the guide</h3><p>The map, the routes and the dates are here for you to use freely. Tickets, tables and beds you reserve yourself, with the people who offer them.</p></li>
+      <li><h3>Ask us to arrange it</h3><p>If something is hard to do from abroad, add it to a request with a few words about your plans. This is optional.</p></li>
+      <li><h3>We look at each request</h3><p>A person reads it and answers when they can. The answer may be yes, no, or a simpler way. A request is not a booking and commits nobody.</p></li>
     </ol>
   </div>
   <figure class="host__slot">
     <svg viewBox="0 0 400 500" aria-hidden="true" focusable="false"><path d="M118 500V232a82 82 0 0 1 164 0v268Z"/><path d="M200 150v350M118 300h164M118 400h164"/></svg>
-    <figcaption>Your hosts: portrait and story to come</figcaption>
+    <figcaption>The person behind this: portrait and story to come</figcaption>
   </figure>
   <div class="host__street">
     <h3>A safe, quiet street</h3>
-    <p>Strada Carpenului lies in Răcădău, a residential valley below Mount Tâmpa. The old town is on the far side of the mountain, about ten minutes by car.</p>
+    <p>The first home is on Strada Carpenului in Răcădău, a residential valley below Mount Tâmpa. The old town is on the far side of the mountain, about ten minutes by car.</p>
   </div>
 </section>
 
 <section class="request" id="request" aria-labelledby="request-title">
   <div class="wrap request__grid">
     <div class="request__intro">
-      <h2 id="request-title" tabindex="-1">Request your stay</h2>
-      <p>Write as you would to a friend in the city. An enquiry commits you to nothing.</p>
+      <h2 id="request-title" tabindex="-1">Ask us to arrange it</h2>
+      <p>Tell us what you have in mind. We look at each request case by case, and it is not a booking.</p>
     </div>
     <form id="request-form">
       <div class="field"><label for="rq-name">Name</label><input id="rq-name" name="name" type="text" autocomplete="name" required></div>
       <div class="field"><label for="rq-email">Email</label><input id="rq-email" name="email" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="rq-country">Country</label><input id="rq-country" name="country" type="text" autocomplete="country-name"></div>
-      <div class="field"><label for="rq-guests">Guests</label><input id="rq-guests" name="guests" type="text" inputmode="text" placeholder="Two adults, one child"></div>
-      <div class="field field--full"><label for="rq-dates">Preferred dates</label><input id="rq-dates" name="dates" type="text" autocomplete="off" placeholder="A week in late January"></div>
-      <fieldset class="field--full"><legend>Interests</legend><div id="rq-interests"></div></fieldset>
+      <div class="field field--full"><label for="rq-dates">Dates, if you know them</label><input id="rq-dates" name="dates" type="text" autocomplete="off" placeholder="A week in late January"></div>
+      <fieldset class="field--full"><legend>What you would like</legend><div id="rq-interests"></div></fieldset>
       <div class="field field--full"><label for="rq-message">Message</label><textarea id="rq-message" name="message" rows="4"></textarea></div>
-      <div class="field--full"><button class="btn btn--solid" type="submit">Request your stay</button></div>
+      <div class="trap" aria-hidden="true"><label>Leave this empty <input id="rq-botcheck" name="botcheck" type="checkbox" tabindex="-1" autocomplete="off"></label></div>
+      <div class="field--full consent"><label class="tick"><input id="rq-consent" name="consent" type="checkbox" required><span>I agree that these details are used to answer my request, as the <a href="privacy.html" target="_blank" rel="noopener">privacy page<span class="sr"> (opens a new tab)</span></a> explains.</span></label></div>
+      <div class="field--full"><button class="btn btn--solid" type="submit" id="request-send">Send my request</button></div>
     </form>
     <div class="outcome" id="request-outcome" tabindex="-1" role="region" aria-label="Your request" hidden>
-      <p class="outcome__say">Enquiries are not connected yet. Copy your request and send it to us.</p>
-      <textarea id="request-composed" readonly rows="12" aria-label="Your composed request"></textarea>
+      <p class="outcome__say" id="request-say"></p>
+      <p class="outcome__more" id="request-more"></p>
+      <textarea id="request-composed" readonly rows="10" aria-label="Your composed request"></textarea>
       <div class="outcome__row">
         <button class="btn btn--solid" type="button" id="request-copy">Copy</button>
         <button class="btn" type="button" id="request-edit">Change something</button>
@@ -266,10 +284,9 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p class="foot__name">Carpenului <span>11</span></p>
-    <address>Strada Carpenului 11<br>Brașov, Romania</address>
-    <nav id="foot-links" aria-label="Footer"><div><a href="#host">How it works</a><a href="#request">Request your stay</a></div></nav>
-    <p class="foot__note">Design preview. Furniture and view are illustrative.</p>
+    <p class="foot__name">Brașov <span>&amp;</span> Beyond</p>
+    <nav id="foot-links" aria-label="Footer"><div><a href="#host">How it works</a><a href="#request">Send a request</a></div><div><a href="imprint.html">About this project</a><a href="privacy.html">Privacy</a><a href="cookies.html">Cookies</a><a href="credits.html">Credits</a></div></nav>
+    <p class="foot__note">A personal pilot project. The apartment is not yet renovated, registered or bookable. Nothing here is a real offer, and there are no prices. Pictures and 3D are design previews; furniture and view are illustrative.</p>
   </div>
 </footer>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

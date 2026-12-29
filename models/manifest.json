@@ -1,10 +1,11 @@
 {
   "model": "apartment.glb",
   "rooms": "rooms.json",
-  "view": "view-360.jpg",
+  "view": "view-360.webp",
   "lightmaps": "lightmaps/",
+  "lightmapType": ".webp",
   "evening": {
     "lightmaps": "lightmaps-evening/",
-    "view": "view-360-evening.jpg"
+    "view": "view-360-evening.webp"
   }
 }

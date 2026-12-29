@@ -36,13 +36,14 @@ export function lampUniforms(lamps, size) {
  * bake) the two lightmaps are blended; without it the daylight sinks to dusk
  * and the lamps take over.
  */
-export function shade(material, shared, { lamps, size, walls = false, evening = null }) {
+export function shade(material, shared, { lamps, size, walls = false, evening: eve = { value: null } }) {
+  const evening = eve.value;
   const defines = `#define C11_N ${size}\n${walls ? '#define C11_WALLS\n' : ''}${evening ? '#define C11_BAKED\n' : ''}`;
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, lamps, {
       uFocusBox: shared.focus.box, uFocusAmount: shared.focus.amount,
       uEve: shared.uEve, uLamps: shared.uLamps, uDusk: shared.uDusk, uWarm: shared.uWarm, uFill: shared.uFill,
-      uEveMap: { value: evening },
+      uEveMap: eve, // shared, so the picture can be exchanged later
     });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vC11;')
@@ -164,5 +165,5 @@ export function createSky(day, evening) {
   mesh.frustumCulled = false;
   mesh.renderOrder = -1000;
   mesh.raycast = () => {};
-  return { mesh, set(v) { material.uniforms.uEve.value = v; }, dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); } };
+  return { mesh, set(v) { material.uniforms.uEve.value = v; }, setPicture(side, t) { material.uniforms[side === 'day' ? 'uDay' : 'uNight'].value = t; }, dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); } };
 }

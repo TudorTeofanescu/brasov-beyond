@@ -57,10 +57,10 @@ function official(url, title) {
 }
 
 function row(e, now) {
-  const stay = el('button', { className: 'ev__stay', type: 'button' }, el('span', { textContent: 'Stay for this' }));
-  stay.setAttribute('aria-label', `Stay for this: ${e.title}`);
+  const stay = el('button', { className: 'ev__stay', type: 'button' }, el('span', { textContent: 'Add to my request' }));
+  stay.setAttribute('aria-label', `Add to my request: ${e.title}`);
   stay.addEventListener('click', () => {
-    dispatchEvent(new CustomEvent('c11:request-stay', { detail: { interest: 'An event', note: `I would like to stay for ${e.title} (${inWords(e)}).` } }));
+    dispatchEvent(new CustomEvent('c11:request-stay', { detail: { interest: 'An event', note: `I am interested in ${e.title} (${inWords(e)}).` } }));
   });
   const place = [e.venue, e.area].filter((x, i, all) => x && all.indexOf(x) === i && !(i && all[0]?.includes(x))).join(', ');
   const node = el('li', { className: 'ev' },

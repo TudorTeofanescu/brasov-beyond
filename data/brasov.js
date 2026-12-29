@@ -737,7 +737,7 @@ export const cabins = [
     overnight: '11 places in a 2023 count',
     operating: null,
     status: 'Not confirmed. A 2025 survey lists it as “reconstructed / closed circuit”.',
-    notice: 'We could not confirm that it serves walkers at the moment. Carry food and drink, and let us call ahead.',
+    notice: 'We could not confirm that it serves walkers at the moment. Carry food and drink.',
     routes: ['seven-ladders-cabin', 'piatra-mare-peak'],
     distanceFromHomeKm: 9.9,
     interest: 'Long mountain day',

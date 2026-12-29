@@ -10,7 +10,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const EXPOSURE = 1.3;
 
 export function createDeliveredRig(scene, renderer, ctx) {
-  const { root, shared, materials, mirrors, rooms, focus, view, quality } = ctx;
+  const { root, shared, materials, mirrors, rooms, focus, view, quality, times } = ctx;
   const high = quality !== 'low';
   const before = {
     toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure,
@@ -23,6 +23,7 @@ export function createDeliveredRig(scene, renderer, ctx) {
 
   const sky = createSky(view.day, view.evening);
   scene.add(sky.mesh);
+  times.onSky(sky);
 
   // A neutral studio stands in for the surroundings until a room has its own
   // picture (on phones it stays). Same size as those, so swapping is free.
@@ -42,7 +43,13 @@ export function createDeliveredRig(scene, renderer, ctx) {
   const useNeutral = () => materials.forEach((m) => { m.material.envMap = neutral.texture; });
   useNeutral();
 
-  let value = 0;
+  // `value` is what was asked for, `shown` what is on screen. They differ only
+  // on weak devices, while the pictures of the other time of day are loading.
+  const both = () => times.loaded.size === 2 || !view.evening;
+  let shown = both() || times.loaded.has('day') ? 0 : 1;
+  let value = shown;
+  let easing = false;
+  let disposed = false;
   function apply(v) {
     const eve = smooth(0, 1, v);
     const lamps = smooth(0.25, 1, v);
@@ -87,7 +94,9 @@ export function createDeliveredRig(scene, renderer, ctx) {
       camera(rt, job.mirror.spot.eye).update(renderer, scene);
       const u = job.mirror.material.uniforms;
       u[at ? 'uEveMap' : 'uDay'].value = rt.texture;
-      if (u.uDay.value && u.uEveMap.value) u.uReady.value = 1;
+      const other = at ? 'uDay' : 'uEveMap';
+      if (!both()) u[other].value ??= rt.texture;
+      if (u[other].value) u.uReady.value = 1;
       targets.push(rt);
     } else {
       const rt = cube(128);
@@ -105,40 +114,66 @@ export function createDeliveredRig(scene, renderer, ctx) {
     sky.mesh.visible = skyShown;
     focus.amount.value = dim;
     restore();
-    apply(value);
+    apply(shown);
   }
   function inScene() {
     let top = root;
     while (top.parent) top = top.parent;
     return top === scene;
   }
+  const ready = (j) => both() || times.loaded.has(j.side);
   function next() {
-    const now = value < 0.5 ? 'day' : 'evening';
-    const i = Math.max(0, jobs.findIndex((j) => j.side === now));
+    const now = shown < 0.5 ? 'day' : 'evening';
+    let i = jobs.findIndex((j) => j.side === now && ready(j));
+    if (i < 0) i = jobs.findIndex(ready);
     const [job] = jobs.splice(i, 1);
     root.updateWorldMatrix(true, true);
     try { take(job); } catch (err) { jobs.length = 0; console.info('[apartment] reflections skipped', err?.message || err); }
   }
 
-  apply(0);
+  apply(shown);
 
-  return {
-    setTimeOfDay(v) { value = clamp(Number(v) || 0); apply(value); },
+  const rig = {
+    /** Called when the picture changes by itself, for callers that draw on demand. */
+    onChange: null,
+    setTimeOfDay(v) {
+      value = clamp(Number(v) || 0);
+      if (easing) return;
+      if (both()) { shown = value; apply(shown); return; }
+      if (value === shown) return;
+      times.bring(times.loaded.has('day') ? 'evening' : 'day').then((ok) => {
+        if (!ok || disposed || easing) return;
+        easing = true;
+        rig.onChange?.();
+      });
+    },
     /** Call once per frame with the frame time in seconds. */
     update(dt = 0.016) {
-      if (jobs.length && inScene()) next();
+      if (easing) {
+        const step = Math.min(dt, 0.1) / 0.9;
+        shown = Math.abs(value - shown) <= step ? value : shown + Math.sign(value - shown) * step;
+        easing = shown !== value;
+        apply(shown);
+        if (easing) rig.onChange?.();
+      }
+      if (jobs.some(ready) && inScene()) next();
       if (focus.amount.value !== focus.target) {
         focus.amount.value += (focus.target - focus.amount.value) * (1 - Math.exp(-Math.min(dt, 0.1) * 6));
         if (Math.abs(focus.target - focus.amount.value) < 0.003) focus.amount.value = focus.target;
       }
     },
     /** Takes every outstanding reflection picture now (for film capture). */
-    settle() { while (jobs.length && inScene()) next(); },
+    settle() {
+      if (easing) { easing = false; shown = value; apply(shown); }
+      while (jobs.some(ready) && inScene()) next();
+    },
     get pending() { return jobs.length; },
     /** The panorama; hide it if you bring your own sky. */
     backdrop: sky.mesh,
     get value() { return value; },
     dispose() {
+      disposed = true;
+      times.onSky(null);
       sky.dispose();
       pmrem.dispose();
       for (const m of materials) m.material.envMap = null;
@@ -152,4 +187,5 @@ export function createDeliveredRig(scene, renderer, ctx) {
       renderer.shadowMap.enabled = before.shadows;
     },
   };
+  return rig;
 }

@@ -1,8 +1,15 @@
-# Carpenului 11
+# Brașov & Beyond
 
-Showcase site for a rental apartment in Brașov, Romania, with an interactive
-3D walkthrough, a 3D relief map of the surroundings, an events programme and a
-request form. Three sections: Stays, The City, What's On.
+A guide to Brașov, Romania, in three sections: Stays, The City and What's On.
+It has a 3D relief map, an events programme, a 3D walkthrough of the first home
+(Carpenului 11) and a request form.
+
+This is a personal pilot project. The apartment is not yet renovated,
+registered or bookable. The site makes no offers and shows no prices.
+
+Never publish an apartment number, floor or staircase, and never write a
+private email address in this repository. The block and the room layout are the
+most the site shows.
 
 ## Run locally
 
@@ -18,25 +25,77 @@ because the page uses ES modules.
 Vercel: import the repository, framework preset "Other", no build command,
 output directory = repository root. `vercel.json` holds the only settings.
 
+Web Analytics: open the project in Vercel, choose Analytics and enable it, then
+deploy again. Until then the analytics script answers 404, which is harmless.
+js/analytics.js leaves the script out on localhost and in previews.
+
+## Request form
+
+The form sends requests by email through Web3Forms. To switch it on:
+
+1. Open https://web3forms.com and enter the email address that should receive
+   the requests. An access key arrives at that address.
+2. Paste the key into `FORM_ACCESS_KEY` in data/content.js and deploy.
+3. Send yourself a test request.
+4. In the Web3Forms dashboard, consider a shorter storage time than the default
+   of three years. If you change it, update privacy.html.
+
+The key is public by design and does not reveal the address. While it is empty,
+or when sending fails, visitors get their text to copy and are told that
+nothing was sent.
+
+## Pages
+
+index.html is the source for four addresses: `/`, `/stays`, `/city` and
+`/whats-on`. After any change to index.html, or to `pages` or `views` in
+data/content.js, run
+
+    node tools/build-pages.mjs
+
+and commit the result. It writes each page's title, description, canonical
+address and sharing tags, and regenerates stays.html, city.html and
+whats-on.html. Do not edit those three by hand. Old addresses with a hash
+(`/#stays`, `/#rooms`) still work. A plain local server needs the ending:
+http://localhost:8000/stays.html.
+
+privacy.html, cookies.html, imprint.html, credits.html and 404.html are written
+by hand. They repeat the same header and footer.
+
+## At launch
+
+The site asks search engines to stay away. To open it:
+
+- delete the robots `<meta>` line in tools/build-pages.mjs and run the script;
+- delete the same line in privacy, cookies, imprint and credits.html (keep it
+  in 404.html);
+- in robots.txt, change `Disallow: /` to `Disallow:`;
+- if the domain changes, update `SITE_URL` in data/content.js and the canonical
+  links in the four text pages;
+- rewrite the pilot notice (index.html), the footer note on every page,
+  imprint.html and privacy.html.
+
 ## Layout
 
 | Path | What |
 | --- | --- |
-| index.html | The single page; views are switched by hash (#stays, #city, #whats-on) |
+| index.html | The main page and the source of the section pages |
+| stays.html, city.html, whats-on.html | Generated from index.html, one per section |
+| privacy, cookies, imprint, credits, 404 (.html) | Text pages |
+| tools/build-pages.mjs | Generates the section pages |
 | css/ | base.css (tokens, bar), sections.css, hero.css, viewer.css, world.css |
 | js/main.js, js/ui/ | Page shell: views, navigation, media, events list, request form |
 | js/hero/ | Scroll-driven opening flight |
 | js/apartment/ | 3D apartment: model loader, viewer, procedural stand-in fallback |
 | js/brasov/ | 3D relief map, cabins, hiking and bike routes |
 | data/ | content.js (copy and view structure), brasov.js (places, routes), events.js |
-| models/ | apartment.glb, rooms.json, lightmaps (day and evening), window views, manifest.json |
+| models/ | apartment.glb (meshopt + WebP, made with a compress script), rooms.json, lightmaps as .webp (day and evening; type set by lightmapType in manifest.json), window views, manifest.json |
 | media/ | Film, room clips, stills, 360 panoramas; manifest.json lists what exists |
 | vendor/ | three.js r170 and the addons used |
 | CONTRACT.md | Design tokens, module contracts and honesty rules the site was built to |
 
 ## Updating content
 
-- Move a section between views: edit `views` in data/content.js.
+- Move a section between views: edit `views` in data/content.js, then run the build script.
 - Add media: put the file in media/ and add its name to media/manifest.json.
 - New 3D model: replace files in models/ (see models/manifest.json). Lightmaps
   need their edges padded first, or dark seams show.
@@ -44,7 +103,7 @@ output directory = repository root. `vercel.json` holds the only settings.
 
 ## Known limits
 
-- The request form composes text to copy; it is not connected to email yet.
+- The request form sends nothing until `FORM_ACCESS_KEY` is set.
 - Furniture and the view outside the windows are design placeholders.
 - Map routes are drawn approximately and are not for navigation.
 - Elevation data: AWS Terrain Tiles (credit shown in the map caption).
