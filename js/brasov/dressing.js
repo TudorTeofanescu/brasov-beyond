@@ -326,10 +326,13 @@ export function buildDressing({ low, uniforms, home = [45.63656, 25.61008] }) {
 
   // --- the letters on Tampa: one white panel per letter, standing on posts on the slope above the old town
   {
-    const turn = Math.PI - Math.PI * 0.2, ax = Math.cos(turn), az = -Math.sin(turn); // faces the old town, to the north-west
-    const mid = at(45.6375, 25.5968), H = 0.11, W = 0.085, GAP = 0.006, text = 'BRAȘOV';
+    // Just under the summit ridge on the north-west face, looking down at Council Square, as the real letters do.
+    const mid = at(45.6366, 25.5950), [sqx, sqz] = project(45.6424, 25.5889);
+    const turn = Math.atan2(sqx - mid.x, sqz - mid.z), ax = Math.cos(turn), az = -Math.sin(turn);
+    const H = 0.11, W = 0.085, GAP = 0.006, text = 'BRAȘOV';
     const white = new THREE.MeshBasicMaterial({ color: 0xf6f3ec, side: THREE.DoubleSide });
     const post = new THREE.MeshBasicMaterial({ color: 0x8b8f8c });
+    const base = Math.max(...[...text].map((_, i) => { const o = (i - (text.length - 1) / 2) * (W + GAP); return groundY(mid.x + ax * o, mid.z + az * o); })) + 0.02;
     [...text].forEach((ch, i) => {
       const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160;
       const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.font = '900 150px "Instrument Sans", Arial, sans-serif';
@@ -337,7 +340,7 @@ export function buildDressing({ low, uniforms, home = [45.63656, 25.61008] }) {
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       const m = white.clone(); m.map = tex; m.alphaTest = 0.35; m.transparent = false;
       const off = (i - (text.length - 1) / 2) * (W + GAP), x = mid.x + ax * off, z = mid.z + az * off;
-      const y = groundY(x, z) + 0.035 + noise(i * 3.1, 7) * 0.01; // each letter sits at its own height, as on a hillside
+      const y = base; // one level line, as the real letters stand
       const letter = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m);
       letter.position.set(x, y + H / 2, z); letter.rotation.y = turn; g.add(letter);
       for (const k of [-0.3, 0.3]) { // two posts behind each letter
