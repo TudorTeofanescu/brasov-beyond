@@ -90,10 +90,10 @@ function tick(x) {
   return el('label', { className: 'tick' }, input, el('span', { textContent: x.interest }));
 }
 
-// A home in the Stays index.
+// A home in the list at the end of Stays.
 function home(h) {
   return el('li', { className: 'home' },
-    el('h2', { textContent: h.title }),
+    el('h3', { textContent: h.title }),
     el('div', { className: 'home__about' }, el('p', { className: 'home__where', textContent: h.where }), el('p', { textContent: h.copy }), el('p', { className: 'home__status', textContent: h.status })),
     el('div', { className: 'home__links' }, ...h.links.map(([text, hash], i) => el('a', { className: i ? 'home__link' : 'btn', href: `#${hash}`, textContent: text }))));
 }
@@ -109,13 +109,15 @@ function navigation() {
     return a;
   };
   const inner = (v) => v.sections.filter((id) => sectionLabels[id]);
+  // The view it is listed under, for a section that stands in several (views.js).
+  const innerLinks = (v) => inner(v).map((id) => { const a = link(id, sectionLabels[id]); a.dataset.under = v.id; return a; });
   document.getElementById('bar-links').append(...named.map(viewLink));
   document.getElementById('menu-links').prepend(...named.map((v) => el('div', { className: 'menu__view' }, viewLink(v),
-    el('div', { className: 'menu__inner' }, ...inner(v).map((id) => link(id, sectionLabels[id]))))));
-  document.getElementById('foot-links').prepend(...named.map((v) => el('div', {}, viewLink(v), ...inner(v).map((id) => link(id, sectionLabels[id])))));
+    el('div', { className: 'menu__inner' }, ...innerLinks(v)))));
+  document.getElementById('foot-links').prepend(...named.map((v) => el('div', {}, viewLink(v), ...innerLinks(v))));
   document.querySelectorAll('[data-jump]').forEach((nav) => {
     const v = views.find((x) => x.sections.includes(nav.closest('section').id));
-    if (v) nav.append(...inner(v).map((id) => link(id, sectionLabels[id])));
+    if (v) nav.append(...innerLinks(v));
   });
 }
 

@@ -26,25 +26,29 @@
 
 /* The one loud thing: the name comes out of the dark. Each letter is nearer
    than the last, so it is heavier and clearer. */
-.name { font-size: 14.8vw; line-height: 0.8; letter-spacing: -0.045em; white-space: nowrap; display: flex; justify-content: space-between; align-items: baseline; margin-left: -0.04em; margin-bottom: 0.13em; }
-.name i { font-style: normal; font-weight: var(--w); color: color-mix(in srgb, var(--snow) var(--c), #6d827c); }
+.name { font-size: 15.6vw; line-height: 0.8; letter-spacing: -0.045em; white-space: nowrap; display: flex; gap: 0.2em; align-items: baseline; margin-left: -0.04em; margin-bottom: 0.13em; }
+.name i { --k: calc(var(--n) + var(--from, 0)); font-style: normal; font-weight: calc(100 + 50 * var(--k)); color: color-mix(in srgb, var(--snow) calc(45% + 5% * var(--k)), #6d827c); }
 .name b { color: var(--brass); font-weight: 420; margin-right: 0.06em; }
-.name i:nth-of-type(1) { --w: 100; --c: 45%; }
-.name i:nth-of-type(2) { --w: 130; --c: 55%; }
-.name i:nth-of-type(3) { --w: 170; --c: 65%; }
-.name i:nth-of-type(4) { --w: 210; --c: 74%; }
-.name i:nth-of-type(5) { --w: 260; --c: 82%; }
-.name i:nth-of-type(6) { --w: 310; --c: 90%; }
-.name__word--beyond i { --c: 100%; }
-.name__word--beyond i:nth-of-type(1) { --w: 360; }
-.name__word--beyond i:nth-of-type(2) { --w: 410; }
-.name__word--beyond i:nth-of-type(3) { --w: 470; }
-.name__word--beyond i:nth-of-type(4) { --w: 530; }
-.name__word--beyond i:nth-of-type(5) { --w: 590; }
-.name__word--beyond i:nth-of-type(6) { --w: 650; }
+.name__word--beyond { --from: 6; }
+.name i:nth-of-type(1) { --n: 0; }
+.name i:nth-of-type(2) { --n: 1; }
+.name i:nth-of-type(3) { --n: 2; }
+.name i:nth-of-type(4) { --n: 3; }
+.name i:nth-of-type(5) { --n: 4; }
+.name i:nth-of-type(6) { --n: 5; }
+.name i:nth-of-type(7) { --n: 6; }
+.name i:nth-of-type(8) { --n: 7; }
+.name i:nth-of-type(9) { --n: 8; }
+.name i:nth-of-type(10) { --n: 9; }
+
+/* The start page: the notice, the name on one line, and then the map ----- */
+.start { padding-top: var(--bar); }
+.start__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem 3rem; padding-block: clamp(1.1rem, 2.6vh, 1.75rem); }
+.start .name { flex-direction: row; gap: 0.2em; font-size: clamp(2.5rem, 1.7rem + 2.9vw, 4.25rem); line-height: 1; margin: 0; }
+.start__row p { font-size: var(--step-1); line-height: 1.4; }
 
 /* The notice under the bar: what this site is, and what it is not. */
-.pilot { margin: 0 calc(-1 * var(--gutter)) auto; padding: 1rem var(--gutter) 1.1rem; background: var(--ink); border-block: 1px solid var(--brass); display: grid; gap: 0.35rem 2.5rem; align-items: baseline; }
+.pilot { padding: 1rem var(--gutter) 1.1rem; background: var(--ink); border-block: 1px solid var(--brass); display: grid; gap: 0.35rem 2.5rem; align-items: baseline; }
 .pilot h2 { font: italic 300 var(--step-2)/1.1 var(--font-display); letter-spacing: -0.02em; white-space: nowrap; }
 .pilot p { font-size: 0.9375rem; line-height: 1.5; max-width: 88ch; }
 .pilot a { white-space: nowrap; text-decoration-color: var(--brass); text-underline-offset: 0.3em; }
@@ -75,8 +79,11 @@
 .dusk .r5 { transform: translateY(calc(var(--p) * 210px)); }
 
 /* The three doors ------------------------------------------------------ */
-.doors { padding-bottom: var(--space-9); display: grid; gap: var(--space-6); }
+.doors { padding-block: var(--space-8) var(--space-9); display: grid; gap: var(--space-6); }
 .doors__row { display: grid; gap: var(--space-5); }
+/* the first door, and a way straight to the walkthrough */
+.doors__pair { display: grid; gap: 1.25rem; align-content: start; }
+.doors__pair .btn { justify-self: start; }
 .door { display: grid; text-decoration: none; gap: 1.5rem; }
 .door__way { position: relative; display: block; overflow: hidden; perspective: 900px; background: #0a100e; border: 1px solid var(--line); border-bottom: 3px solid var(--brass); }
 .door__way svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -102,6 +109,7 @@
 }
 @media (max-width: 759px) {
   .door { grid-template-columns: 38% minmax(0, 1fr); gap: 1.25rem; align-items: end; }
+  .doors__pair .btn { justify-self: stretch; }
   .door__way { aspect-ratio: 3 / 5; }
   .door__name { font-size: clamp(2.25rem, 10.4vw, 3.5rem); }
   .door__leaf { transform: rotateY(58deg); }
@@ -119,17 +127,17 @@
 .jump a { min-height: 44px; display: inline-flex; align-items: center; text-decoration-color: var(--brass); text-decoration-thickness: 1px; text-underline-offset: 0.4em; }
 .jump a:hover { color: var(--brass); }
 
-/* Stays: the index of homes */
-.homes { padding-bottom: var(--space-8); }
+/* Stays: the list of homes */
+.homes { padding-block: var(--space-8); }
 .home { border-top: 1px solid var(--line); padding-block: clamp(1.75rem, 3vw, 2.75rem); display: grid; gap: 1.25rem; }
 .home:last-child { border-bottom: 1px solid var(--line); }
-.home h2 { font-size: var(--step-4); line-height: 1.02; }
+.home h3 { font-size: var(--step-4); line-height: 1.02; }
 .home p { color: var(--mist); max-width: 40ch; }
 .home .home__where { color: var(--snow); }
 .home .home__status { color: var(--brass); margin-top: 0.75rem; }
 .home__links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
 .home__link { min-height: 44px; display: inline-flex; align-items: center; text-decoration-color: var(--brass); text-decoration-thickness: 1px; text-underline-offset: 0.4em; }
-.home--next h2 { font-weight: 200; color: var(--mist); }
+.home--next h3 { font-weight: 200; color: var(--mist); }
 .home--next svg { width: 118px; fill: none; stroke: #55685f; stroke-width: 1.5; } /* windows not lit yet */
 @media (min-width: 900px) {
   .home { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3.4fr); column-gap: var(--space-5); align-items: start; }
@@ -182,13 +190,8 @@
   .ev:first-child { padding-top: 0.35rem; }
 }
 
-/* Place --------------------------------------------------------------- */
-.place { padding-block: var(--space-9); display: grid; gap: var(--space-6); }
-.place h2 { font-size: var(--step-5); line-height: 1.04; max-width: 25ch; }
-.place p { color: var(--mist); max-width: 34ch; justify-self: end; font-size: var(--step-1); line-height: 1.45; }
-
 /* Apartment ----------------------------------------------------------- */
-.apartment { padding-bottom: var(--space-8); }
+.apartment { padding-block: var(--space-8); }
 .plan { width: min(82%, 1080px); max-height: 74%; margin-top: -2rem; }
 .plan__rooms path { fill: transparent; }
 .plan__walls { fill: var(--brass); }
@@ -285,6 +288,9 @@
 
 /* Brașov -------------------------------------------------------------- */
 .brasov { padding-top: var(--space-8); }
+/* On the start page the map comes first and its heading reads below it. */
+[data-view="home"] .brasov { padding-top: 0; display: flex; flex-direction: column; }
+[data-view="home"] .brasov > .head { order: 1; padding-block: var(--space-7) 0; }
 .contours { width: 100%; height: 100%; fill: none; stroke: #40564f; stroke-width: 1; }
 .contours .major { stroke: #7d6a3c; stroke-width: 1.5; }
 
@@ -412,13 +418,12 @@
 
 /* Narrow screens ------------------------------------------------------ */
 @media (max-width: 760px) {
-  .name { flex-direction: column; align-items: flex-start; font-size: 21vw; line-height: 0.92; margin: 0 0 0 -0.03em; }
+  .name { flex-direction: column; align-items: flex-start; gap: 0; font-size: 20vw; line-height: 0.92; margin: 0 0 0 -0.03em; }
   .pilot { padding-block: 0.8rem 0.9rem; }
   .pilot p { font-size: 0.875rem; line-height: 1.45; }
   .hero__actions { width: 100%; }
   .hero__actions .btn { flex: 1 1 auto; padding-inline: 1em; }
   .hero__end br { display: block; }
-  .place h2 { font-size: clamp(2.375rem, 10.4vw, 3.5rem); }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stage--viewer .plan { width: 94%; }
   .plan__labels text { font-size: 34px; }

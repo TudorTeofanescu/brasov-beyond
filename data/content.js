@@ -20,7 +20,7 @@ export const pages = {
   home: {
     path: '',
     title: 'Brașov & Beyond',
-    description: 'A guide to Brașov, Romania: the old town and the mountains on a 3D map, what is on, and one home in the making. A personal pilot project, with no offers and nothing to book.',
+    description: 'A 3D map of Brașov, Romania, and the mountains around it: the old town, walks, cabins and ski slopes. Then what is on, and one home in the making. A personal pilot project, with no offers and nothing to book.',
   },
   stays: {
     path: 'stays',
@@ -42,10 +42,12 @@ export const pages = {
 // The structure of the site. Each view shows its sections in this order; the
 // first one is the view's own address (#stays opens Stays). To move a section
 // to another view, move its id to another list: links, menu, footer and old
-// addresses follow. After a change run `node tools/build-pages.mjs`. Ids are the <section id> values in index.html.
+// addresses follow. A section may stand in several lists, as the map does: it is
+// one and the same element, and a link to it stays in the view that is open (from
+// a view without it, the first list that has it). After a change run `node tools/build-pages.mjs`. Ids are the <section id> values in index.html.
 export const views = [
-  { id: 'home', sections: ['top', 'place', 'doors', 'host'] },
-  { id: 'stays', title: 'Stays', sections: ['stays', 'apartment', 'rooms', 'film'] },
+  { id: 'home', sections: ['top', 'brasov', 'doors', 'host'] },
+  { id: 'stays', title: 'Stays', sections: ['stays', 'apartment', 'rooms', 'film', 'homes'] },
   { id: 'city', title: 'The City', sections: ['city', 'brasov', 'experiences', 'seasons'] },
   { id: 'whats-on', title: 'What’s On', sections: ['whats-on', 'regular'] },
 ];
@@ -56,12 +58,13 @@ export const sectionLabels = {
   apartment: '3D walkthrough',
   rooms: 'Rooms',
   film: 'Film',
+  homes: 'All homes',
   brasov: '3D map',
   experiences: 'Experiences',
   seasons: 'Seasons',
 };
 
-// The Stays index. Add a home here when it has pages of its own.
+// The list of homes at the end of Stays. Add a home here when it has pages of its own.
 export const homes = [
   {
     title: 'Carpenului 11',

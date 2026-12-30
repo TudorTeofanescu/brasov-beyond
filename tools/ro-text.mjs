@@ -27,29 +27,28 @@ export const text = [
   ['A pilot project', 'Un proiect-pilot'],
   ['This is a personal project in the making. The apartment is not yet renovated, registered or bookable. Nothing on this site is a real offer, and there are no prices. Pictures and 3D are design previews. <a href="imprint.html">About this project</a>',
     'Acesta este un proiect personal, în lucru. Apartamentul nu este încă renovat, înregistrat sau disponibil pentru rezervări. Nimic de pe acest site nu este o ofertă reală și nu există prețuri. Imaginile și modelele 3D sunt previzualizări ale proiectului. <a href="imprint.html">Despre proiect</a>'],
-  ['The old town, the mountains and what is on, in one guide. And a first home, in the making.',
-    'Centrul vechi, munții și evenimentele, într-un singur ghid. Și o primă locuință, în lucru.'],
-  ['Explore the city', 'Descoperiți orașul'],
-  ['Step inside the first home', 'Intrați în prima locuință'],
-  ['The lamps are on.<br><em>Come in.</em>', 'Lămpile sunt aprinse.<br><em>Poftiți înăuntru.</em>'],
-  ['A guide to Brașov and the mountains around it, made so you can do everything on <em>your own</em>.',
-    'Un ghid al Brașovului și al munților din jur, făcut ca să puteți descoperi totul pe <em>cont propriu</em>.'],
-  ['When you would rather have help, ask. A person reads every request and tells you plainly whether it can be done.',
-    'Când preferați o mână de ajutor, întrebați. Fiecare cerere e citită de un om, care vă spune deschis dacă se poate.'],
+  ['The old town, the mountains and what is on. Start with the map.', 'Centrul vechi, munții și evenimentele. Explorați harta.'],
   ['Three doors, all <em>open</em>', 'Trei uși, toate <em>deschise</em>'],
   ['Stays', 'Cazare'],
-  ['A home in the making. Walk through its design in 3D, room by room.', 'O locuință în lucru. Plimbați-vă prin proiectul ei în 3D, cameră cu cameră.'],
+  ['Walk through our first home in 3D, room by room. It is still in the making.', 'Intrați în prima noastră locuință, în 3D, cameră cu cameră. Este încă în lucru.'],
+  ['Go straight to the 3D walkthrough', 'Mergeți direct la turul 3D'],
   ['First home: Carpenului 11', 'Prima locuință: Carpenului 11'],
   ['The City', 'Orașul'],
-  ['The mountains and the old town on a 3D map, and how to enjoy both.', 'Munții și centrul vechi pe o hartă 3D și cum să vă bucurați de amândouă.'],
+  ['What to do in the old town and the mountains, in each season, and how to do it yourself.', 'Ce puteți face în centrul vechi și la munte, în fiecare anotimp, pe cont propriu.'],
   ['Here all year', 'Aici, tot anul'],
   ['What’s On', 'Evenimente'],
   ['A few dates worth planning a journey around, each with its official page.', 'Câteva date care merită un drum, fiecare cu pagina ei oficială.'],
   ['Concerts, festivals, races', 'Concerte, festivaluri, competiții'],
 
   // Stays
-  ['One home to begin with, still on the drawing board. You can walk through the design, but you cannot book it yet.',
-    'O singură locuință pentru început, aflată încă pe planșetă. Vă puteți plimba prin proiect, dar nu o puteți rezerva deocamdată.'],
+  ['The first home, in the making. What you see is a design preview: it is not yet renovated, registered or bookable.',
+    'Prima locuință, în lucru. Ce vedeți este o previzualizare a proiectului: nu este încă renovată, înregistrată sau disponibilă pentru rezervări.'],
+  ['Step inside', 'Intrați'],
+  ['See the rooms', 'Vedeți camerele'],
+  ['The lamps are on.<br><em>Come in.</em>', 'Lămpile sunt aprinse.<br><em>Poftiți înăuntru.</em>'],
+  ['One home <em>so far</em>', 'O locuință, <em>deocamdată</em>'],
+  ['It is still on the drawing board. You can walk through the design, but you cannot book it yet.',
+    'Este încă pe planșetă. Vă puteți plimba prin proiect, dar nu o puteți rezerva deocamdată.'],
   ['More homes will <em>join</em>', 'Vor urma și <em>altele</em>'],
   ['The next address appears here when it is ready to visit.', 'Următoarea adresă apare aici când va fi gata de vizitat.'],
   ['Walk through it <em>now</em>', 'Plimbați-vă prin ea <em>acum</em>'],
@@ -149,6 +148,6 @@ export const attributes = [
 ];
 
 // The same in both languages.
-export const keep = ['Brașov', 'Beyond', '&amp;', 'EN', 'RO', 'WC', '68 m²', 'Brașov &amp; Beyond', 'RO, Română'];
+export const keep = ['Brașov', 'Beyond', '&amp;', 'EN', 'RO', 'WC', '68 m²', 'Brașov &amp; Beyond', 'Carpenului 11', 'RO, Română'];
 
 export const IMAGE_ALT = 'Previzualizare a proiectului: livingul, randată din modelul 3D';

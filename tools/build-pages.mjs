@@ -2,7 +2,7 @@
 //
 //     node tools/build-pages.mjs
 //
-// index.html is the source. This puts each page's own title, description,
+// index.html is the source (its `hidden` attributes on sections are written here too). This puts each page's own title, description,
 // addresses and sharing tags (from `pages` in data/content.js) between the
 // page-head comments, and writes stays.html, city.html and whats-on.html as
 // copies of index.html that open in their own view. Then it writes the same
@@ -90,7 +90,8 @@ function toRomanian(html) {
   return html.replace(IMPORT_MAP, () => `<script type="importmap">\n${JSON.stringify(map, null, 2)}\n</script>`);
 }
 
-const source = await readFile(file('index.html'), 'utf8');
+// `hidden` on a section is written below, for each page anew.
+const source = (await readFile(file('index.html'), 'utf8')).replaceAll('<section hidden ', '<section ');
 if (!HEAD.test(source) || !IMPORT_MAP.test(source) || !source.includes('data-view="home"')) throw new Error('index.html has lost its page-head comments, its import map or data-view="home"');
 
 const romanian = toRomanian(source);
@@ -104,10 +105,10 @@ for (const [lang, { pages }] of Object.entries({ en, ro })) {
   for (const view of en.views) {
     let html = (lang === 'ro' ? romanian : source).replace(HEAD, () => head(lang, pages[view.id]));
     const { path } = pages[view.id];
+    // Only this view's sections are visible, also before the script has run.
+    html = html.replace(/<section ([^>]*?)id="([\w-]+)"/g, (all, attrs, id) => (listed.has(id) && !view.sections.includes(id) ? `<section hidden ${attrs}id="${id}"` : all));
     if (view.id !== 'home') {
       html = html.replace('data-view="home"', `data-view="${view.id}"`);
-      // Only this view's sections are visible, also before the script has run.
-      html = html.replace(/<section ([^>]*?)id="([\w-]+)"/g, (all, attrs, id) => (listed.has(id) && !view.sections.includes(id) ? `<section hidden ${attrs}id="${id}"` : all));
       // The language links open the same view.
       html = html.replace(/href="(ro\/|\/)" data-lang/g, `href="$1${path}.html" data-lang`);
     }

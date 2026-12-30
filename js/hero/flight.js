@@ -30,6 +30,14 @@ function whenIdle(fn) {
   return () => { cancelAnimationFrame(frame); clearTimeout(timer); if (idle) cancelIdleCallback(idle); };
 }
 
+// Resolves once the element has a box: its view may have been closed again
+// while we waited, and then nothing is loaded.
+const whenShown = (el) => new Promise((done) => {
+  if (el.clientHeight) { done(); return; }
+  const ro = new ResizeObserver(() => { if (el.clientHeight) { ro.disconnect(); done(); } });
+  ro.observe(el);
+});
+
 export function mountHero(el, { scroller } = {}) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -54,6 +62,8 @@ export function mountHero(el, { scroller } = {}) {
 
   async function begin() {
     try {
+      await whenShown(el);
+      if (disposed) return;
       const made = await createFlight({ el, still, touch, progress, time: () => time, gone: () => disposed, onLost });
       if (disposed) made?.dispose(); else scene = made;
     } catch (err) {

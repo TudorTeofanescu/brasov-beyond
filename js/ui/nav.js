@@ -9,7 +9,7 @@ const clamp = (n) => Math.min(1, Math.max(0, n));
 export function initNav() {
   const bar = document.getElementById('bar');
   const progress = document.getElementById('progress');
-  const hero = document.getElementById('top');
+  const hero = document.querySelector('.hero'); // the opening of Stays
   const copy = hero.querySelector('.hero__copy');
   const name = hero.querySelector('.name');
   const dusk = document.querySelector('.dusk');
@@ -23,15 +23,16 @@ export function initNav() {
     const max = root.scrollHeight - innerHeight;
     progress.style.transform = `scaleX(${max > 0 ? clamp(y / max) : 0})`;
     const tall = hero.offsetHeight; // 0 when another view is open
-    bar.classList.toggle('is-solid', !menu.hidden || !tall || y > tall - innerHeight * 0.4);
-    if (!tall || y > tall) return;
+    const into = -hero.getBoundingClientRect().top; // how far we have scrolled through it
+    bar.classList.toggle('is-solid', !menu.hidden || !tall || into > tall - innerHeight * 0.4);
+    if (!tall || into > tall) return;
     // The name is gone before it reaches the links in the bar.
-    const top = name.getBoundingClientRect().top + y;
+    const top = name.getBoundingClientRect().top + into;
     const reach = Math.max(1, Math.min(innerHeight * 0.3, top - bar.offsetHeight - 12));
-    const seen = clamp((top - y - bar.offsetHeight - 12) / reach);
+    const seen = clamp((top - into - bar.offsetHeight - 12) / reach);
     copy.style.opacity = seen.toFixed(3);
     copy.style.visibility = seen ? '' : 'hidden';
-    if (dusk?.isConnected) dusk.style.setProperty('--p', clamp(y / Math.max(1, tall - innerHeight)).toFixed(3));
+    if (dusk?.isConnected) dusk.style.setProperty('--p', clamp(into / Math.max(1, tall - innerHeight)).toFixed(3));
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
   addEventListener('scroll', queue, { passive: true });
@@ -72,7 +73,7 @@ export function initNav() {
 
   // Content below the first screen rests 28px low and settles. Never hidden.
   if (!reduced.matches) {
-    const items = document.querySelectorAll('.head, .place > *, .room__text, .exp, .host li, .facts div, .foot__name');
+    const items = document.querySelectorAll('.head, .room__text, .exp, .host li, .facts div, .foot__name');
     const settle = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); settle.unobserve(e.target); }
     }, { rootMargin: '0px 0px -6% 0px' });

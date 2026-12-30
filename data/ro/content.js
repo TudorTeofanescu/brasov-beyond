@@ -18,7 +18,7 @@ const translate = (list, text) => list.map((x) => {
 const pageText = {
   home: {
     title: 'Brașov & Beyond · Ghid de Brașov',
-    description: 'Un ghid al Brașovului: centrul vechi și munții pe o hartă 3D, evenimentele care merită drumul și o primă locuință în lucru. Proiect-pilot personal, fără oferte și fără rezervări.',
+    description: 'Harta 3D a Brașovului și a munților din jur: centrul vechi, trasee, cabane și pârtii. Apoi evenimentele care merită drumul și o primă locuință, în lucru. Proiect-pilot personal, fără oferte și fără rezervări.',
   },
   stays: {
     title: 'Cazare · Brașov & Beyond',
@@ -45,6 +45,7 @@ export const sectionLabels = {
   apartment: 'Tur 3D',
   rooms: 'Camerele',
   film: 'Filmul',
+  homes: 'Toate locuințele',
   brasov: 'Harta 3D',
   experiences: 'Experiențe',
   seasons: 'Anotimpuri',

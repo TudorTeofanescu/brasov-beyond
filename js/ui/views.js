@@ -1,5 +1,6 @@
 // The router. One page, several views; only one view's sections are shown at a
-// time. Which section belongs to which view is decided in data/content.js.
+// time. Which section belongs to which view is decided in data/content.js; the
+// map belongs to two, Home and The City, and is the same element in both.
 // Every view also has a page of its own (stays.html and so on, written by
 // tools/build-pages.mjs), which opens straight into it. Moving between views
 // never reloads: the address is changed to the other page's instead. Old
@@ -36,19 +37,35 @@ export const onView = (fn) => { watchers.push(fn); fn(current); };
 
 const sectionOf = (el) => [...main.children].find((s) => s.contains(el));
 
-/** A hash or an id -> the node, its section and the view to show it in. */
-function resolve(hash) {
+/** A hash or an id -> the node, its section and the view to show it in: `from`
+ *  if the section stands there (or in no view of its own), else `under`, the view
+ *  the link is listed in, else the first view that has it. */
+function resolve(hash, from = current, under) {
   let el = null;
   try { el = document.getElementById(decodeURIComponent(hash.replace(/^#/, ''))); } catch { /* malformed hash */ }
   const section = el && sectionOf(el);
   if (!section) return null;
   const has = (v) => v.sections.includes(section.id);
-  const view = has(current) ? current : views.find(has) || current; // shared sections stay in this view
+  const view = [from, under].find((v) => v && has(v)) || views.find(has) || from;
   return { el, section, view };
+}
+
+/** Put this view's sections in the order of its list, the shared ones last. A
+ *  section moves only if it stands before the one it should follow: moving
+ *  resets scroll positions inside it. With the order index.html has now, nothing moves. */
+function arrange(view) {
+  let last = null;
+  for (const id of [...view.sections, ...shared]) {
+    const section = document.getElementById(id);
+    if (!section) { console.warn(`[carpenului] views: no section "${id}"`); continue; }
+    if (last && !(last.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING)) last.after(section);
+    last = section;
+  }
 }
 
 function show(view) {
   current = view;
+  arrange(view);
   const listed = new Set(views.flatMap((v) => v.sections));
   for (const s of main.children) s.hidden = listed.has(s.id) && !view.sections.includes(s.id);
   document.documentElement.dataset.view = view.id;
@@ -64,7 +81,7 @@ function scrollToPlace({ el, section, view }, behavior) {
 }
 
 function focusHeading(node) {
-  const heading = node.querySelector('h1, h2, h3') || sectionOf(node).querySelector('h1, h2, h3') || node;
+  const heading = node.querySelector('h1') || node.querySelector('h2, h3') || sectionOf(node).querySelector('h1, h2, h3') || node;
   if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
 }
@@ -112,14 +129,14 @@ function arrive() {
   remember(here);
   here = at;
   const seen = places.get(at);
-  const place = location.hash ? resolve(location.hash) : resolve(viewAt(location.pathname).sections[0]);
+  const from = paths ? viewAt(location.pathname) : current; // /city#brasov and /city#request are shown in The City
+  const place = resolve(location.hash || viewAt(location.pathname).sections[0], from);
   if (!place) return;
-  if (shared.includes(place.section.id)) place.view = viewAt(location.pathname); // /city#request is shown in The City
   go(seen ? { ...place, view: seen.view } : place, seen ? seen.y : null);
   tidy(place);
 }
 
-// /stays#brasov shows The City, so call it /city#brasov.
+// /stays#seasons shows The City, so call it /city#seasons.
 function tidy(place) {
   if (!paths) return;
   const proper = addressOf({ ...place, view: current });
@@ -128,13 +145,6 @@ function tidy(place) {
 }
 
 export function initViews() {
-  // The page follows the order of the lists.
-  for (const id of new Set([...views.flatMap((v) => v.sections), ...shared])) {
-    const section = document.getElementById(id);
-    if (section) main.append(section);
-    else console.warn(`[carpenului] views: no section "${id}"`);
-  }
-
   // We restore positions ourselves: the browser cannot, across views.
   const restoration = (v) => { try { history.scrollRestoration = v; } catch { /* not allowed here */ } };
   restoration('manual');
@@ -144,7 +154,7 @@ export function initViews() {
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href^="#"], a[data-view-link]');
     if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
-    const place = resolve(a.dataset.viewLink ? byId(a.dataset.viewLink).sections[0] : a.hash);
+    const place = resolve(a.dataset.viewLink ? byId(a.dataset.viewLink).sections[0] : a.hash, current, byId(a.dataset.under));
     if (!place) return;
     e.preventDefault();
     follow(place, true);

@@ -1,8 +1,8 @@
 # Brașov & Beyond
 
-A guide to Brașov, Romania, in three sections: Stays, The City and What's On.
-It has a 3D relief map, an events programme, a 3D walkthrough of the first home
-(Carpenului 11) and a request form.
+A guide to Brașov, Romania. It opens on a 3D relief map; behind it are three
+sections: Stays, The City and What's On. It has an events programme, a 3D
+walkthrough of the first home (Carpenului 11) and a request form.
 
 This is a personal pilot project. The apartment is not yet renovated,
 registered or bookable. The site makes no offers and shows no prices.
@@ -60,6 +60,18 @@ Do not edit those seven by hand. Old addresses with a hash
 (`/#stays`, `/#rooms`) still work. A plain local server needs the ending:
 http://localhost:8000/stays.html.
 
+| View | Sections, in order |
+| --- | --- |
+| Home | `top` (pilot notice, name), `brasov` (the 3D map), `doors`, `host` |
+| Stays | `stays` (the scroll-driven flight into Carpenului 11), `apartment`, `rooms`, `film`, `homes` |
+| The City | `city`, `brasov` (the same map), `experiences`, `seasons` |
+| What's On | `whats-on`, `regular` |
+
+`request` closes every view. The map is one element shown in two views, so it
+keeps its state between them. Keep the sections in index.html in an order that
+suits every list, and nothing has to be moved when a view opens. The build script
+sets the `hidden` attributes. The apartment model is not fetched on Home.
+
 privacy.html, cookies.html, imprint.html, credits.html and 404.html are written
 by hand, and so are ro/privacy, ro/cookies, ro/imprint and ro/credits.html. They
 repeat the same header and footer. A change to one needs the same change in its
@@ -114,7 +126,7 @@ The site asks search engines to stay away. To open it:
 | tools/build-pages.mjs, tools/ro-text.mjs | Generates the section pages and the Romanian ones |
 | css/ | base.css (tokens, bar), sections.css, hero.css, viewer.css, world.css |
 | js/main.js, js/ui/ | Page shell: views, navigation, media, events list, request form |
-| js/hero/ | Scroll-driven opening flight |
+| js/hero/ | Scroll-driven flight that opens Stays |
 | js/apartment/ | 3D apartment: model loader, viewer, procedural stand-in fallback |
 | js/brasov/ | 3D relief map, cabins, hiking and bike routes |
 | data/ | content.js (copy and view structure), brasov.js (places, routes), events.js; ro/ holds their Romanian twins |
@@ -125,7 +137,7 @@ The site asks search engines to stay away. To open it:
 
 ## Updating content
 
-- Move a section between views: edit `views` in data/content.js, then run the build script.
+- Move a section between views, or show it in two: edit `views` in data/content.js, then run the build script.
 - Add media: put the file in media/ and add its name to media/manifest.json.
 - New 3D model: replace files in models/ (see models/manifest.json). Lightmaps
   need their edges padded first, or dark seams show.
