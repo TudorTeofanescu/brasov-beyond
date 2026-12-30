@@ -36,7 +36,11 @@ const TWINS = {
 
 function head(lang, { path, title, description }) {
   const url = { en: `${SITE_URL}/${path}`, ro: `${SITE_URL}/ro/${path}` };
-  const alt = lang === 'ro' ? IMAGE_ALT : 'Design preview: the living room, rendered from the 3D model';
+  // The home is shared with its living room; every other page with the 3D map.
+  const stay = path === 'stays';
+  const image = stay ? 'film.jpg' : 'share-map.jpg';
+  const alt = stay ? (lang === 'ro' ? IMAGE_ALT : 'Design preview: the living room, rendered from the 3D model')
+    : (lang === 'ro' ? 'Harta 3D ilustrativă a Brașovului și a munților din jur' : 'The illustrative 3D map of Brașov and the mountains around it');
   const [locale, other] = lang === 'ro' ? ['ro_RO', 'en_GB'] : ['en_GB', 'ro_RO'];
   return `<!--page-head-->
 <title>${esc(title)}</title>
@@ -54,7 +58,7 @@ function head(lang, { path, title, description }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${url[lang]}">
-<meta property="og:image" content="${SITE_URL}/media/film.jpg">
+<meta property="og:image" content="${SITE_URL}/media/${image}">
 <meta property="og:image:alt" content="${alt}">
 <meta name="twitter:card" content="summary_large_image">
 <!--/page-head-->`;
