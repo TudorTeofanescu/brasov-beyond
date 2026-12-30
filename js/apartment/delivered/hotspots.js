@@ -8,7 +8,7 @@ import { S } from '../strings.js';
 // with y measured in metres above the floor when it is given as { y }.
 const NOTES = [
   { id: 'entry-bench', room: 'entry', node: 'Furn_entry_bench', at: [0.2, { y: 0.75 }, 0.5] },
-  { id: 'wardrobe-wall', room: 'hall', node: 'Furn_hall_wardrobe', at: [0, { y: 1.35 }, 0.45] },
+  { id: 'wardrobe-wall', room: 'hall', node: 'Furn_hall_cupboard', at: [0.5, { y: 1.35 }, 0.5] },
   { id: 'hall-mirror', room: 'hall', node: 'Furn_hall_console', at: [0.5, { y: 1.3 }, 0.5] },
   { id: 'sofa', room: 'living', node: 'Furn_living_sofa', at: [0.62, { y: 0.8 }, 0.35] },
   { id: 'media-wall', room: 'living', node: 'Furn_living_media_wall', at: [0.3, { y: 1.75 }, 0.85] },

@@ -61,10 +61,10 @@ export const homes = [
   },
 ];
 
-export const MEDIA_NOTE = 'Randare din modelul 3D al proiectului';
-export const ROOMS_NOTE = 'Randări din proiectul 3D, până când se termină renovarea și putem filma camerele adevărate.';
+export const MEDIA_NOTE = 'Randare dintr-o versiune mai veche a proiectului 3D';
+export const ROOMS_NOTE = 'Imaginile și filmul provin dintr-o versiune mai veche a proiectului 3D. Între timp pereții au fost corectați după măsurătorile din apartament, așa că turul 3D de mai sus este cel actual.';
 export const EVENING_NOTE = 'Imaginea de seară urmează';
-export const PANO_NOTE = 'Randare din modelul 3D al proiectului. Mobilierul și priveliștea sunt ilustrative.';
+export const PANO_NOTE = 'Randare dintr-o versiune mai veche a proiectului 3D. Compartimentarea, mobilierul și priveliștea sunt ilustrative.';
 
 export const panoRooms = translate(en.panoRooms, {
   hall: { title: 'hol' },
@@ -82,7 +82,7 @@ export const rooms = translate(en.rooms, {
   },
   kitchen: {
     title: 'Bucătăria',
-    area: 'aproximativ 9,5 m²',
+    area: 'aproximativ 10 m²',
     copy: 'Plita are nișa ei, lângă încăperea principală a bucătăriei. O a doua ușă de sticlă duce în balconul închis.',
     slot: 'Film: cafeaua pe foc și ușa balconului deschisă',
   },
@@ -94,19 +94,19 @@ export const rooms = translate(en.rooms, {
   },
   bed2: {
     title: 'Al doilea dormitor',
-    area: 'aproximativ 12 m²',
+    area: 'aproximativ 13 m²',
     copy: 'Dormitorul mai mare, la capătul apartamentului. Are cea mai lată fereastră din casă, de aproape doi metri.',
     slot: 'Fotografie: patul făcut, lampa aprinsă, amurgul la fereastră',
   },
   bath: {
     title: 'Baia',
-    area: 'aproximativ 5,5 m²',
+    area: 'aproximativ 4 m²',
     copy: 'E la capătul liniștit al holului, lângă al doilea dormitor. Lângă intrare există și o toaletă de serviciu, așa că baia rămâne doar a voastră.',
     slot: 'Fotografie: piatră, abur și lumină caldă, după renovare',
   },
   balcony: {
     title: 'Balconul închis',
-    area: 'aproximativ 6,7 m²',
+    area: 'aproximativ 6 m²',
     copy: 'Se întinde pe lungimea livingului și a bucătăriei, cu câte o ușă din fiecare. E închis cu geam, așa că puteți sta cu dealurile în față în timp ce ninge.',
     slot: 'Film: dealurile prin geam, dintr-o singură filmare, de la amurg până la întuneric',
   },

@@ -64,7 +64,7 @@ export const S = {
   // Notes on things in the delivered model (delivered/hotspots.js). They describe the design preview and promise no equipment.
   spots: {
     'entry-bench': { title: 'Somewhere to sit and unlace', body: 'A leather bench against walnut, with brass pegs at shoulder height. Coats come off here after a day in the snow.' },
-    'wardrobe-wall': { title: 'Wardrobe wall', body: 'Full-height oak doors along the hall, so ski jackets and suitcases stay out of the bedrooms.' },
+    'wardrobe-wall': { title: 'Built-in cupboard', body: 'A full-height cupboard in the hall, so ski jackets and suitcases stay out of the bedrooms.' },
     'hall-mirror': { title: 'A last look before dinner', body: 'A mirror, a slim green stone console and a small lamp at the quiet end of the hall.' },
     'sofa': { title: 'A long, deep sofa', body: 'Low, soft and wide, with cushions in moss and rust. It faces the media wall, with the balcony door just to one side.' },
     'media-wall': { title: 'Slatted walnut media wall', body: 'A screen set against walnut slats, above a long green stone console.' },

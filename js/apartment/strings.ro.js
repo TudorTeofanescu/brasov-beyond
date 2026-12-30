@@ -59,7 +59,7 @@ export const S = {
 
   spots: {
     'entry-bench': { title: 'Un loc unde să vă așezați și să vă descălțați', body: 'O banchetă de piele lângă un perete de nuc, cu cuiere de alamă la înălțimea umerilor. Aici rămân paltoanele după o zi în zăpadă.' },
-    'wardrobe-wall': { title: 'Perete de dulapuri', body: 'Uși de stejar pe toată înălțimea holului, ca gecile de schi și valizele să nu ajungă în dormitoare.' },
+    'wardrobe-wall': { title: 'Dulap încastrat', body: 'Un dulap pe toată înălțimea holului, ca gecile de schi și valizele să nu ajungă în dormitoare.' },
     'hall-mirror': { title: 'O ultimă privire înainte de cină', body: 'O oglindă, o consolă îngustă din piatră verde și o lampă mică, la capătul liniștit al holului.' },
     'sofa': { title: 'O canapea lungă și adâncă', body: 'Joasă, moale și lată, cu perne în verde-mușchi și ruginiu. E așezată spre peretele media, cu ușa balconului chiar alături.' },
     'media-wall': { title: 'Perete media cu lamele de nuc', body: 'Un ecran pe fundal de lamele de nuc, deasupra unei console lungi din piatră verde.' },

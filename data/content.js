@@ -77,14 +77,14 @@ export const homes = [
 
 // Shown under any film or picture found in media/. While those files are
 // renders of the 3D model this must say so. Change it when real footage lands.
-export const MEDIA_NOTE = 'Rendered from the 3D design preview';
+export const MEDIA_NOTE = 'Rendered from an earlier version of the 3D design';
 // Replaces the line under "Room by room" once any of those files is found.
-export const ROOMS_NOTE = 'Pictures rendered from the 3D design, until the renovation is finished and we can film the rooms themselves.';
+export const ROOMS_NOTE = 'Pictures and film come from an earlier version of the 3D design. The walls have since been corrected to the measured apartment, so the 3D walkthrough above is the current one.';
 
 // Under a room's Evening side while media/evening/<room>.jpg is not there yet.
 export const EVENING_NOTE = 'Evening picture to come';
 // Shown in the 360° viewer. Change it when real panoramas replace the renders.
-export const PANO_NOTE = 'Rendered from the 3D design preview. Furniture and view are illustrative.';
+export const PANO_NOTE = 'Rendered from an earlier version of the 3D design. Layout, furniture and view are illustrative.';
 // Where a 360° view starts, in degrees to the right (minus: left) of the centre
 // of the picture. A room not listed here starts at the centre.
 export const panoLook = { living: -95, balcony: -90, kitchen: 35, bed1: -65 };
@@ -107,7 +107,7 @@ export const rooms = [
   {
     id: 'kitchen',
     title: 'Kitchen',
-    area: 'about 9.5 m²',
+    area: 'about 10 m²',
     copy: 'The hob has a niche of its own, beside the main room of the kitchen. A second glass door leads out to the winter balcony.',
     slot: 'Film: coffee on the stove and the balcony door open',
   },
@@ -121,21 +121,21 @@ export const rooms = [
   {
     id: 'bed2',
     title: 'Bedroom two',
-    area: 'about 12 m²',
+    area: 'about 13 m²',
     copy: 'The larger bedroom, at the far end of the apartment. Its window is the widest in the house, close to two metres across.',
     slot: 'Photograph: the bed made, the lamp on, dusk in the window',
   },
   {
     id: 'bath',
     title: 'Bathroom',
-    area: 'about 5.5 m²',
+    area: 'about 4 m²',
     copy: 'It sits at the quiet end of the hall, beside the second bedroom. A separate guest WC near the entrance keeps this room yours.',
     slot: 'Photograph: stone, steam and warm light, after the renovation',
   },
   {
     id: 'balcony',
     title: 'Winter balcony',
-    area: 'about 6.7 m²',
+    area: 'about 6 m²',
     copy: 'It runs along the living room and the kitchen, with a door from each. It is glazed, so you can sit with the hills in front of you while it snows.',
     slot: 'Film: the hills through the glass, one take, from dusk to dark',
   },
