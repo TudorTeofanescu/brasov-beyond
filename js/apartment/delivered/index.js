@@ -12,6 +12,7 @@ import { createFocus } from '../standin/materials.js';
 import { createNav } from '../viewer/nav.js';
 import { createShared, lampUniforms, shade, ROOM_LAMPS, SHELL_LAMPS } from './shading.js';
 import { placeHotspots } from './hotspots.js';
+import { S } from '../strings.js';
 
 const MODELS = new URL('../../../models/', import.meta.url);
 const GLB_BYTES = 3.7e6; // used when the server does not say
@@ -22,9 +23,6 @@ const PARTS = {
   Furn_balcony_lounge: { bench: [-1.4, -0.46, -0.32, 0.14], chair_a: [-1.24, -1.72, -0.82, -1.2], table: [-1.32, -2.25, -0.72, -1.65], chair_b: [-1.24, -2.7, -0.82, -2.2] },
   Furn_balcony_plants: { tall: [-1.4, -5.4, -0.9, -4.3], pot: [-1.36, -3.56, -1.04, -3.24] },
 };
-
-// Worded as on the rest of the page.
-const NAMES = { bed1: 'Bedroom one', bed2: 'Bedroom two', entry: 'Entrance' };
 
 // Open passages: these pairs share their lamps.
 const TOGETHER = { niche: 'kitchen', entry: 'hall' };
@@ -126,7 +124,7 @@ export async function loadDelivered({ manifest, data }, quality, progress) {
   };
 
   // ---- Rooms -----------------------------------------------------------------
-  const rooms = data.rooms.map(({ obstacles: _o, ...r }) => ({ ...r, name: NAMES[r.id] || r.name, polygon: r.polygon.map((p) => [...p]) }));
+  const rooms = data.rooms.map(({ obstacles: _o, ...r }) => ({ ...r, name: S.roomName(r.id, r.name), polygon: r.polygon.map((p) => [...p]) }));
   const byId = new Map(rooms.map((r) => [r.id, r]));
   const boxOf = (id) => {
     const p = byId.get(id).polygon;

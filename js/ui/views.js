@@ -4,7 +4,9 @@
 // tools/build-pages.mjs), which opens straight into it. Moving between views
 // never reloads: the address is changed to the other page's instead. Old
 // addresses such as #stays or #rooms work from every page.
+// Moving between views stays in the page's language; the EN | RO links follow the view.
 import { views, shared, pages } from '../../data/content.js';
+import { LANG, HOME, homeOf } from './site.js';
 
 const main = document.querySelector('main');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,12 +16,12 @@ const places = new Map(); // address -> { view, y }, so Back returns to the same
 // Which view an address without a hash stands for.
 const byId = (id) => views.find((v) => v.id === id);
 const own = byId(document.documentElement.dataset.view) || views[0]; // the page we were loaded as
-const dir = location.pathname.replace(/[^/]*$/, '');
 // Preview frames only allow hashes; there the address keeps its file name.
 const paths = location.protocol.startsWith('http') && !/claude/.test(location.hostname);
 // Vercel serves stays.html as /stays; a plain local server needs the ending.
 const ending = /^(localhost|127\.|\[::1\])/.test(location.hostname) || /\.html$/.test(location.pathname) ? '.html' : '';
-const pathOf = (view) => (!paths ? location.pathname : dir + (pages[view.id].path && pages[view.id].path + ending));
+const nameOf = (view) => pages[view.id].path && pages[view.id].path + ending;
+const pathOf = (view) => (!paths ? location.pathname : HOME + nameOf(view));
 const viewAt = (pathname) => (paths && views.find((v) => pathOf(v) === pathname)) || own;
 
 let current = own;
@@ -51,6 +53,8 @@ function show(view) {
   for (const s of main.children) s.hidden = listed.has(s.id) && !view.sections.includes(s.id);
   document.documentElement.dataset.view = view.id;
   document.title = pages[view.id].title;
+  // The same view in the other language. js/ui/lang.js adds the hash.
+  if (paths) document.querySelectorAll('a[data-lang]').forEach((a) => { if (a.dataset.lang !== LANG) a.href = homeOf(a.dataset.lang) + nameOf(view); });
   watchers.forEach((fn) => fn(view));
 }
 

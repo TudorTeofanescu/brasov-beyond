@@ -8,6 +8,8 @@
 // exist they replace it, so nothing outside js/apartment/ may import this file:
 // use the ApartmentModel returned by loadApartment() (see CONTRACT.md).
 
+import { S } from './strings.js';
+
 export const CEILING = 2.5;
 
 // Full-height solid wall boxes: [x, z, width(x), depth(z)]
@@ -86,17 +88,17 @@ export const BALCONY = {
 
 // Walkable interior outlines, [x, z] corners, clockwise seen from above.
 export const ROOMS = [
-  { id: 'living', name: 'Living room', area: 17.1, polygon: [[0.25, 9.95], [5.85, 9.95], [5.85, 13.01], [0.25, 13.01]] },
-  { id: 'kitchen', name: 'Kitchen', area: 8.1, polygon: [[0.25, 7.64], [4.08, 7.64], [4.08, 9.75], [0.25, 9.75]] },
-  { id: 'niche', name: 'Dining niche', area: 1.4, polygon: [[0.25, 6.74], [1.91, 6.74], [1.91, 7.64], [0.25, 7.64]] },
-  { id: 'wc', name: 'Guest WC', area: 1.7, polygon: [[1.98, 6.74], [4.08, 6.74], [4.08, 7.57], [1.98, 7.57]] },
-  { id: 'bed1', name: 'Bedroom one', area: 9.9, polygon: [[0.25, 4.06], [4.08, 4.06], [4.08, 6.64], [0.25, 6.64]] },
-  { id: 'bed2', name: 'Bedroom two', area: 12.2, polygon: [[0.25, 0.25], [3.3, 0.25], [3.3, 2.61], [4.08, 2.61], [4.08, 3.92], [0.25, 3.92]] },
-  { id: 'bath', name: 'Bathroom', area: 5.5, polygon: [[3.4, 0.25], [5.85, 0.25], [5.85, 2.51], [3.4, 2.51]] },
-  { id: 'hall', name: 'Hall', area: 6.5, polygon: [[4.18, 2.61], [5.85, 2.61], [5.85, 6.51], [4.18, 6.51]] },
-  { id: 'entry', name: 'Entrance', area: 5.4, polygon: [[4.18, 6.51], [5.85, 6.51], [5.85, 9.75], [4.18, 9.75]] },
-  { id: 'balcony', name: 'Balcony', area: 6.7, polygon: [[-1.2, 7.57], [0.0, 7.57], [0.0, 13.16], [-1.2, 13.16]] },
-];
+  { id: 'living', area: 17.1, polygon: [[0.25, 9.95], [5.85, 9.95], [5.85, 13.01], [0.25, 13.01]] },
+  { id: 'kitchen', area: 8.1, polygon: [[0.25, 7.64], [4.08, 7.64], [4.08, 9.75], [0.25, 9.75]] },
+  { id: 'niche', area: 1.4, polygon: [[0.25, 6.74], [1.91, 6.74], [1.91, 7.64], [0.25, 7.64]] },
+  { id: 'wc', area: 1.7, polygon: [[1.98, 6.74], [4.08, 6.74], [4.08, 7.57], [1.98, 7.57]] },
+  { id: 'bed1', area: 9.9, polygon: [[0.25, 4.06], [4.08, 4.06], [4.08, 6.64], [0.25, 6.64]] },
+  { id: 'bed2', area: 12.2, polygon: [[0.25, 0.25], [3.3, 0.25], [3.3, 2.61], [4.08, 2.61], [4.08, 3.92], [0.25, 3.92]] },
+  { id: 'bath', area: 5.5, polygon: [[3.4, 0.25], [5.85, 0.25], [5.85, 2.51], [3.4, 2.51]] },
+  { id: 'hall', area: 6.5, polygon: [[4.18, 2.61], [5.85, 2.61], [5.85, 6.51], [4.18, 6.51]] },
+  { id: 'entry', area: 5.4, polygon: [[4.18, 6.51], [5.85, 6.51], [5.85, 9.75], [4.18, 9.75]] },
+  { id: 'balcony', area: 6.7, polygon: [[-1.2, 7.57], [0.0, 7.57], [0.0, 13.16], [-1.2, 13.16]] },
+].map((r) => ({ ...r, name: S.planRooms[r.id] }));
 
 // Door links for walking between rooms: position is the middle of the gap.
 export const DOORS = [

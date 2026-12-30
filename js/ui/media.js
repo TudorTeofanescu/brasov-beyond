@@ -4,6 +4,8 @@
 // the evening side of each room's Day / Evening switch.
 import { MEDIA_NOTE, ROOMS_NOTE, EVENING_NOTE } from '../../data/content.js';
 import { manifest } from './manifest.js';
+import { asset } from './site.js';
+import { S } from './strings.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -38,13 +40,13 @@ async function fillEvening(figure) {
   const id = figure.dataset.media;
   if (!(await manifest()).has(`evening/${id}.jpg`)) return;
   const img = new Image();
-  img.alt = `${figure.closest('.room').querySelector('h3').textContent}, evening. ${MEDIA_NOTE}`;
+  img.alt = S.eveningAlt(figure.closest('.room').querySelector('h3').textContent, MEDIA_NOTE);
   img.addEventListener('load', () => {
     figure.querySelector('.room__evening').replaceChildren(img);
     figure.dataset.eveningNote = MEDIA_NOTE;
     caption(figure);
   }, { once: true });
-  img.src = `media/evening/${id}.jpg`;
+  img.src = asset(`media/evening/${id}.jpg`);
 }
 
 function setEvening(figure, on) {
@@ -58,7 +60,7 @@ function setEvening(figure, on) {
 }
 
 async function fillRoom(frame) {
-  const base = `media/${frame.dataset.media}`;
+  const base = asset(`media/${frame.dataset.media}`);
   const files = await manifest();
   const film = files.has(`${frame.dataset.media}.mp4`);
   const still = files.has(`${frame.dataset.media}.jpg`);
@@ -68,7 +70,7 @@ async function fillRoom(frame) {
   if (film) {
     node = document.createElement('video');
     Object.assign(node, { muted: true, loop: true, playsInline: true, preload: 'metadata' });
-    node.setAttribute('aria-label', `${title}. ${MEDIA_NOTE}`);
+    node.setAttribute('aria-label', S.pictureAlt(title, MEDIA_NOTE));
     if (still) node.poster = `${base}.jpg`;
     if (reduced.matches) node.controls = true;
     else new IntersectionObserver(([e]) => {
@@ -76,7 +78,7 @@ async function fillRoom(frame) {
     }, { threshold: 0.25 }).observe(frame);
   } else {
     node = new Image();
-    node.alt = `${title}. ${MEDIA_NOTE}`;
+    node.alt = S.pictureAlt(title, MEDIA_NOTE);
   }
   const swap = () => {
     frame.querySelector('.study')?.replaceWith(node);
@@ -95,18 +97,20 @@ async function fillFilm(frame) {
   if (!files.has('film.mp4')) return;
   const video = document.createElement('video');
   Object.assign(video, { playsInline: true, preload: 'metadata' });
-  if (files.has('film.jpg')) video.poster = 'media/film.jpg';
-  video.setAttribute('aria-label', `Carpenului 11, the film. ${MEDIA_NOTE}`);
+  if (files.has('film.jpg')) video.poster = asset('media/film.jpg');
+  video.setAttribute('aria-label', S.filmLabel(MEDIA_NOTE));
   const play = document.createElement('button');
   play.type = 'button';
   play.className = 'film__play';
   play.id = 'film-play';
-  play.innerHTML = '<span>Play the film</span>';
+  const words = document.createElement('span');
+  words.textContent = S.filmPlay;
+  play.append(words);
   const heading = document.createElement('h2');
   heading.id = 'film-title';
   heading.className = 'film__note wrap';
   heading.style.cssText = 'font:inherit;letter-spacing:0';
-  heading.textContent = `The film. ${MEDIA_NOTE}.`;
+  heading.textContent = S.filmNote(MEDIA_NOTE);
   play.addEventListener('click', async () => {
     try {
       await video.play();
@@ -123,7 +127,7 @@ async function fillFilm(frame) {
     frame.replaceChildren(video, play);
     frame.after(heading);
   }, { once: true });
-  video.src = 'media/film.mp4';
+  video.src = asset('media/film.mp4');
   video.load();
 }
 

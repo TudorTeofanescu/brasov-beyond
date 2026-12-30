@@ -16,11 +16,14 @@
 <script defer src="/js/analytics.js"></script>
 </head>
 <body>
+<!-- One file answers for both languages: the address decides which half is shown. -->
+<div data-half="en">
 <a class="skip" href="#content">Skip to content</a>
 <header class="bar bar--plain is-solid">
   <a class="bar__mark" href="/">Brașov <span>&amp;</span> Beyond</a>
   <nav class="bar__links" aria-label="Sections"><a href="/stays.html">Stays</a><a href="/city.html">The City</a><a href="/whats-on.html">What’s On</a></nav>
-  <a class="btn btn--solid bar__cta" href="/#request">Send a request</a>
+  <div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="/ro/" data-lang="ro" lang="ro" hreflang="ro" aria-label="RO, Română">RO</a></div>
+  <a class="btn btn--solid bar__cta" href="/#request"><span class="bar__long">Send a request</span><span class="bar__short">Request</span></a>
 </header>
 <main class="page wrap" id="content">
   <h1>No path leads here</h1>
@@ -30,9 +33,39 @@
 <footer class="foot">
   <div class="wrap">
     <p class="foot__name">Brașov <span>&amp;</span> Beyond</p>
-    <nav aria-label="Footer"><div><a href="/stays.html">Stays</a><a href="/city.html">The City</a><a href="/whats-on.html">What’s On</a></div><div><a href="/#host">How it works</a><a href="/#request">Send a request</a></div><div><a href="/imprint.html">About this project</a><a href="/privacy.html">Privacy</a><a href="/cookies.html">Cookies</a><a href="/credits.html">Credits</a></div></nav>
+    <nav aria-label="Footer"><div><a href="/stays.html">Stays</a><a href="/city.html">The City</a><a href="/whats-on.html">What’s On</a></div><div><a href="/#host">How it works</a><a href="/#request">Send a request</a></div><div><a href="/imprint.html">About this project</a><a href="/privacy.html">Privacy</a><a href="/cookies.html">Cookies</a><a href="/credits.html">Credits</a></div><div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="/ro/" data-lang="ro" lang="ro" hreflang="ro" aria-label="RO, Română">RO</a></div></nav>
     <p class="foot__note">A personal pilot project. The apartment is not yet renovated, registered or bookable. Nothing here is a real offer, and there are no prices. Pictures and 3D are design previews; furniture and view are illustrative.</p>
   </div>
 </footer>
+</div>
+<div data-half="ro" lang="ro" hidden>
+<a class="skip" href="#continut">Mergeți la conținut</a>
+<header class="bar bar--plain is-solid">
+  <a class="bar__mark" href="/ro/">Brașov <span>&amp;</span> Beyond</a>
+  <nav class="bar__links" aria-label="Secțiuni"><a href="/ro/stays.html">Cazare</a><a href="/ro/city.html">Orașul</a><a href="/ro/whats-on.html">Evenimente</a></nav>
+  <div class="lang" role="group" aria-label="Limba"><a href="/" data-lang="en" lang="en" hreflang="en" aria-label="EN, English">EN</a><span aria-current="true">RO</span></div>
+  <a class="btn btn--solid bar__cta" href="/ro/#request"><span class="bar__long">Trimiteți o cerere</span><span class="bar__short">Cerere</span></a>
+</header>
+<main class="page wrap" id="continut">
+  <h1>Nicio potecă nu duce aici</h1>
+  <p class="page__lead">Pagina căutată nu există sau s-a mutat.</p>
+  <div class="page__acts"><a class="btn btn--solid" href="/ro/">Înapoi la început</a><a class="btn" href="/ro/city.html">Deschideți harta orașului</a></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot__name">Brașov <span>&amp;</span> Beyond</p>
+    <nav aria-label="Subsol"><div><a href="/ro/stays.html">Cazare</a><a href="/ro/city.html">Orașul</a><a href="/ro/whats-on.html">Evenimente</a></div><div><a href="/ro/#host">Cum funcționează</a><a href="/ro/#request">Trimiteți o cerere</a></div><div><a href="/ro/imprint.html">Despre proiect</a><a href="/ro/privacy.html">Confidențialitate</a><a href="/ro/cookies.html">Cookie-uri</a><a href="/ro/credits.html">Surse și licențe</a></div><div class="lang" role="group" aria-label="Limba"><a href="/" data-lang="en" lang="en" hreflang="en" aria-label="EN, English">EN</a><span aria-current="true">RO</span></div></nav>
+    <p class="foot__note">Proiect-pilot personal. Apartamentul nu este încă renovat, înregistrat sau disponibil pentru rezervări. Nimic de aici nu este o ofertă reală și nu există prețuri. Imaginile și modelele 3D sunt previzualizări ale proiectului; mobilierul și priveliștea sunt ilustrative.</p>
+  </div>
+</footer>
+</div>
+<script>
+if (/^\/ro(\/|$)/.test(location.pathname)) {
+  document.documentElement.lang = 'ro';
+  document.title = 'Pagina nu a fost găsită · Brașov & Beyond';
+  document.querySelector('[data-half="en"]').hidden = true;
+  document.querySelector('[data-half="ro"]').hidden = false;
+}
+</script>
 </body>
 </html>

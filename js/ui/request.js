@@ -5,6 +5,8 @@
 // told that nothing was sent.
 import { interests, BRAND, FORM_ACCESS_KEY, HOME_INTEREST } from '../../data/content.js';
 import { scrollToSection } from './views.js';
+import { LANG } from './site.js';
+import { S } from './strings.js';
 
 const ENDPOINT = 'https://api.web3forms.com/submit';
 const $ = (id) => document.getElementById(id);
@@ -15,13 +17,13 @@ function sync() {
   document.querySelectorAll('.exp__add').forEach((b) => {
     const on = boxFor(b.dataset.interest).checked;
     b.setAttribute('aria-pressed', String(on));
-    b.firstElementChild.textContent = on ? 'In your request' : 'Add to my request';
+    b.firstElementChild.textContent = on ? S.added : S.add;
     b.closest('.exp').classList.toggle('is-added', on);
   });
   document.querySelectorAll('[data-count]').forEach((c) => {
     c.hidden = n === 0;
     c.textContent = n;
-    c.setAttribute('aria-label', `${n} added`);
+    c.setAttribute('aria-label', S.count(n));
   });
 }
 
@@ -54,14 +56,15 @@ function read(form) {
   const get = (k) => String(d.get(k) || '').trim();
   const wishes = d.getAll('interests');
   const home = boxFor(HOME_INTEREST).checked;
-  const subject = home ? `${BRAND}: a request about Carpenului 11` : `${BRAND}: a request`;
+  const subject = home ? S.subjectHome(BRAND) : S.subject(BRAND);
   const lines = [
     subject,
     '',
-    `Name: ${get('name')}`,
-    `Email: ${get('email')}`,
-    ...(get('dates') ? [`Dates: ${get('dates')}`] : []),
-    ...(wishes.length ? [`Would like: ${wishes.join(', ')}`] : []),
+    S.lineName(get('name')),
+    S.lineEmail(get('email')),
+    ...(get('dates') ? [S.lineDates(get('dates'))] : []),
+    ...(wishes.length ? [S.lineWishes(wishes.join(', '))] : []),
+    S.lineLanguage,
     ...(get('message') ? ['', get('message')] : []),
   ];
   return { name: get('name'), email: get('email'), subject, text: lines.join('\n'), trapped: $('rq-botcheck').checked };
@@ -82,6 +85,7 @@ async function send(r) {
         name: r.name,
         email: r.email,
         message: r.text,
+        language: LANG,
         ...(r.trapped ? { botcheck: true } : {}),
       }),
       signal: stop.signal,
@@ -96,11 +100,29 @@ async function send(r) {
 }
 
 const OUTCOMES = {
-  sent: ['Your request has been sent.', 'It went to us by email. A person reads it and answers when they can. This is not a booking, and nothing has been reserved.'],
-  off: ['Nothing was sent.', 'The form is not connected yet, because this is a pilot. You can copy your text below and keep it.'],
-  refused: ['Nothing was sent.', 'The form service did not accept the request. Go back and try again in a few minutes, or copy your text below and keep it.'],
-  silent: ['We could not send this.', 'The form service did not answer, so please assume that nothing arrived. Go back and try again, or copy your text below and keep it.'],
+  sent: [S.sent, S.sentMore],
+  off: [S.off, S.offMore],
+  refused: [S.refused, S.refusedMore],
+  silent: [S.silent, S.silentMore],
 };
+
+// The browser words its checks in its own language, not the page's. Where a
+// strings module has a text of its own, that one is shown instead.
+function checks(form) {
+  const rules = [
+    ['rq-name', () => S.needName],
+    ['rq-email', (v) => (v.valueMissing ? S.needEmail : S.badEmail)],
+    ['rq-consent', () => S.needConsent],
+  ];
+  for (const [id, say] of rules) {
+    const field = $(id);
+    field.addEventListener('invalid', () => { if (!field.validity.customError) field.setCustomValidity(say(field.validity)); });
+    const clear = () => field.setCustomValidity('');
+    field.addEventListener('input', clear);
+    field.addEventListener('change', clear);
+  }
+  form.addEventListener('reset', () => rules.forEach(([id]) => $(id).setCustomValidity('')));
+}
 
 export function initRequest() {
   const form = $('request-form');
@@ -113,6 +135,7 @@ export function initRequest() {
     const b = e.target.closest('.exp__add');
     if (b) setInterest(b.dataset.interest, b.getAttribute('aria-pressed') !== 'true');
   });
+  checks(form);
   form.addEventListener('change', sync);
   sync();
 
@@ -124,7 +147,7 @@ export function initRequest() {
     if (hit) setInterest(hit.id, true);
     else if (wish) {
       setInterest('other', true);
-      addToMessage(`I am interested in: ${wish}`);
+      addToMessage(S.noteWish(wish));
     }
     if (e.detail?.note) addToMessage(e.detail.note);
     showForm();
@@ -140,7 +163,7 @@ export function initRequest() {
     if (FORM_ACCESS_KEY) {
       const label = button.textContent;
       button.disabled = true;
-      button.textContent = 'Sending';
+      button.textContent = S.sending;
       result = await send(request);
       button.disabled = false;
       button.textContent = label;
@@ -149,7 +172,7 @@ export function initRequest() {
     [$('request-say').textContent, $('request-more').textContent] = OUTCOMES[result];
     text.value = request.text;
     text.hidden = $('request-copy').hidden = sent;
-    $('request-edit').textContent = sent ? 'Write another' : 'Change something';
+    $('request-edit').textContent = sent ? S.another : S.edit;
     copied.textContent = '';
     if (sent) { form.reset(); sync(); }
     form.hidden = true;
@@ -163,11 +186,11 @@ export function initRequest() {
   $('request-copy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(text.value);
-      copied.textContent = 'Copied';
+      copied.textContent = S.copied;
     } catch {
       text.focus();
       text.select();
-      copied.textContent = 'Selected. Copy it with your keyboard or the text menu.';
+      copied.textContent = S.selected;
     }
   });
 }

@@ -8,6 +8,7 @@ import { buildCity } from './city.js';
 import { buildSky } from './sky.js';
 import { createFlight } from './flight.js';
 import { createNearby } from './nearby.js';
+import { S } from './strings.js';
 import { BOX as QUARTER } from './quarter-box.js';
 
 const RAD = Math.PI / 180;
@@ -325,7 +326,7 @@ export function createEngine(o) {
     tipEl.classList.toggle('is-off', !at);
     if (!at) { tipFor = ''; return; }
     const [a, b] = o.tip(hover.p, hover.name), id = `${hover.p.id}|${hover.start}|${a}`;
-    if (tipFor !== id) { tipFor = id; tipName.textContent = a; tipKind.textContent = hover.start ? `${b}, starts here` : b; tipW = tipEl.offsetWidth; tipH = tipEl.offsetHeight; tipSide = ''; }
+    if (tipFor !== id) { tipFor = id; tipName.textContent = a; tipKind.textContent = hover.start ? S.startsHere(b) : b; tipW = tipEl.offsetWidth; tipH = tipEl.offsetHeight; tipSide = ''; }
     const spot = (s) => { const x = s === 'left' ? at[0] - gap - tipW : s === 'right' ? at[0] + gap : clamp(at[0] - tipW / 2, 6, Math.max(6, W - tipW - 6)), y = s === 'up' ? at[1] - gap - tipH : s === 'down' ? at[1] + gap + 8 : clamp(at[1] - tipH / 2, 6, H - tipH - 6); return [x, y, x + tipW, y + tipH]; };
     // The side that covers the least of the other names, chosen once and kept.
     if (!tipSide || spot(tipSide).some((v, i) => (i % 2 ? v < 2 || v > H - 2 : v < 2 || v > W - 2))) {
@@ -382,7 +383,7 @@ export function createEngine(o) {
       else { pan(local(mid), local(c)); slide = null; goal.az -= dw; cam.az = goal.az; if (pinch > 0 && s > 0) zoom(pinch / s, ...local(c)); }
       mid = c; pinch = s; twist = w; return;
     }
-    if (e.pointerType === 'touch' && !engaged) { if (moved > 14) o.showHint('Tap the map to explore it'); return; }
+    if (e.pointerType === 'touch' && !engaged) { if (moved > 14) o.showHint(S.hintTapFirst); return; }
     if (moved < 4) return;
     if (hover) { pressed = null; point(null); }
     if (hand === 'turn') turn(dx, dy); else pan(local({ x: before[0], y: before[1] }), local(a));
@@ -402,7 +403,7 @@ export function createEngine(o) {
   on(canvas, 'pointerleave', (e) => { if (e.pointerType === 'mouse' && !active.size) { aim = null; point(null); } });
   on(stage, 'wheel', (e) => {
     if (e.target.closest?.('.world__card')) return;
-    if (!glide && !engaged && !e.ctrlKey) { if (Math.abs(e.deltaY) > 3) o.showHint('Click the map first, then scroll to zoom'); return; }
+    if (!glide && !engaged && !e.ctrlKey) { if (Math.abs(e.deltaY) > 3) o.showHint(S.hintClickFirst); return; }
     e.preventDefault();
     zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 24 : 1), -120, 120) * (e.ctrlKey ? 0.008 : 0.0021)), ...local({ x: e.clientX, y: e.clientY }));
   }, { passive: false });

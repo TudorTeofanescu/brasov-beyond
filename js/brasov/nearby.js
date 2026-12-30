@@ -5,15 +5,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box } from './dressing.js';
 import { groundY, project } from './relief.js';
+import { S } from './strings.js';
 
-export const KINDS = {
-  shop: 'Shops', fair: 'Market', pharmacy: 'Pharmacies', sport: 'Sport', church: 'Churches', cross: 'Wayside crosses', park: 'Parks', play: 'Playgrounds', school: 'Schools', stop: 'Bus stops', trail: 'Trail heads',
-};
+const ORDER = ['shop', 'fair', 'pharmacy', 'sport', 'church', 'cross', 'park', 'play', 'school', 'stop', 'trail'];
+export const KINDS = Object.fromEntries(ORDER.map((k) => [k, S.nearKinds[k]]));
 export const SUBS = [
-  { id: 'near-all', label: 'All', kinds: Object.keys(KINDS) }, { id: 'near-shops', label: 'Shops', kinds: ['shop', 'fair', 'pharmacy'] }, { id: 'near-sport', label: 'Sport', kinds: ['sport'] },
-  { id: 'near-churches', label: 'Churches', kinds: ['church'] }, { id: 'near-crosses', label: 'Crosses', kinds: ['cross'], view: 'view-crosses' }, { id: 'near-parks', label: 'Parks', kinds: ['park', 'play', 'trail'] },
-  { id: 'near-schools', label: 'Schools', kinds: ['school'] }, { id: 'near-transport', label: 'Transport', kinds: ['stop'] },
-];
+  { id: 'near-all', kinds: ORDER }, { id: 'near-shops', kinds: ['shop', 'fair', 'pharmacy'] }, { id: 'near-sport', kinds: ['sport'] },
+  { id: 'near-churches', kinds: ['church'] }, { id: 'near-crosses', kinds: ['cross'], view: 'view-crosses' }, { id: 'near-parks', kinds: ['park', 'play', 'trail'] },
+  { id: 'near-schools', kinds: ['school'] }, { id: 'near-transport', kinds: ['stop'] },
+].map((q) => ({ ...q, label: S.subs[q.id] }));
 const PATHS = {
   shop: 'M3 6h10l-1 8H4zM5.5 6V4.5a2.5 2.5 0 0 1 5 0V6', fair: 'M2 6l1.5-3h9L14 6zM3 6v8M13 6v8M2 9h12', pharmacy: 'M6 2h4v4h4v4h-4v4H6v-4H2V6h4z', sport: 'M2 6v4M4 4.5v7M4 8h8M12 4.5v7M14 6v4',
   church: 'M8 1v4M6.5 2.5h3M3 14V9l5-4 5 4v5zM7 14v-3h2v3', cross: 'M8 1.5v13M4 5h8M5.5 14.5h5', park: 'M8 14.5V9M8 2a3.6 3.6 0 0 1 2.4 6.3H5.6A3.6 3.6 0 0 1 8 2z', play: 'M2.5 14L5 3h6l2.5 11M6.5 3v7M9.5 3v7M6 10h4',

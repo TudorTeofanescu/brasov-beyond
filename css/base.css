@@ -130,6 +130,17 @@ h1:focus, h2:focus, h3:focus { outline: none; } /* focused by script after a vie
 .daylight button[aria-pressed="true"]::before { background: var(--brass); border-color: var(--brass); }
 .daylight button:hover { color: var(--snow); }
 
+/* EN | RO. In the bar, in the menu, in the footer. */
+.lang { display: flex; align-items: center; font-size: 0.9375rem; font-weight: 500; }
+.lang > * { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.55em; text-decoration: none; }
+.lang > :first-child { padding-left: 0; }
+.lang > :last-child { padding-inline: 0; }
+.lang > :last-child::before { content: ""; width: 1px; height: 13px; margin-right: 0.55em; background: var(--line); }
+.lang span { color: var(--snow); }
+.lang a { color: var(--mist); transition: color 300ms ease-out; }
+.lang a:hover { color: var(--brass); }
+.bar__short { display: none; }
+
 .menu {
   position: fixed; inset: 0; z-index: 40; background: var(--ink); overflow-y: auto;
   padding: calc(var(--bar) + 1.5rem) var(--gutter) 2rem;
@@ -142,6 +153,7 @@ h1:focus, h2:focus, h3:focus { outline: none; } /* focused by script after a vie
 .menu__view > a[aria-current] { font-weight: 560; }
 .menu__inner { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .menu__inner a, .menu__small { color: var(--mist); min-height: 44px; display: inline-flex; align-items: center; }
+.menu .lang { font-size: var(--step-0); }
 .menu .btn { margin-top: auto; }
 
 @media (max-width: 1080px) {
@@ -152,6 +164,14 @@ h1:focus, h2:focus, h3:focus { outline: none; } /* focused by script after a vie
   .bar { gap: 0.875rem; }
   .bar__mark { font-size: 1.0625rem; }
   .bar__cta { padding-inline: 0.8em; font-size: 0.875rem; }
+  .bar__long { display: none; }
+  .bar__short { display: inline; }
+  .bar .lang { font-size: 0.875rem; }
+  .bar:has([aria-expanded="true"]) .lang { display: none; } /* the open menu has its own */
+}
+@media (max-width: 379px) {
+  .bar { gap: 0.6rem; }
+  .bar__mark { font-size: 0.9375rem; }
 }
 
 /* Arrival: things below the fold start a little low and settle. Always visible. */

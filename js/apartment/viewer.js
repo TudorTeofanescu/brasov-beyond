@@ -1,6 +1,7 @@
 // The interactive apartment: dollhouse, walk-through and guided tour.
 // mountViewer(el, { startRoom }) -> { dispose() }. See CONTRACT.md.
 
+import { S } from './strings.js';
 import { createPoster, createFallback, createUI, h } from './viewer/ui.js';
 
 const defaultLoader = async (options) => (await import('./model.js')).loadApartment(options);
@@ -28,9 +29,9 @@ export function mountViewer(el, { startRoom, loader = defaultLoader } = {}) {
   const off = []; // undo list for listeners
   const listen = (target, type, fn, options) => { target.addEventListener(type, fn, options); off.push(() => target.removeEventListener(type, fn, options)); };
 
-  const canvas = h('canvas', { class: 'v-canvas', tabindex: '0', role: 'img', 'aria-label': 'Three-dimensional model of the apartment. Use the arrow keys to look around, or pick a room from the list.' });
+  const canvas = h('canvas', { class: 'v-canvas', tabindex: '0', role: 'img', 'aria-label': S.canvasLabel });
   const stage = h('div', { class: 'v-stage' }, canvas);
-  const root = h('div', { class: 'viewer', role: 'region', 'aria-label': 'The apartment in 3D' }, stage);
+  const root = h('div', { class: 'viewer', role: 'region', 'aria-label': S.regionLabel }, stage);
   const poster = createPoster({ onEnter: () => begin('walk'), onAbove: () => begin('dollhouse') });
   root.append(poster.el);
   el.replaceChildren(root);
@@ -65,14 +66,14 @@ export function mountViewer(el, { startRoom, loader = defaultLoader } = {}) {
     }
     if (what === 'walk') enter(room || first());
     else if (what === 'dollhouse') {
-      ui.showHint(touch ? 'Swipe to turn. Tap a room to go inside.' : 'Drag to turn. Click a room to go inside.');
+      ui.showHint(touch ? S.aboveTouch : S.aboveMouse);
     }
     focusCanvas();
   }
   function enter(id) {
     const fromAbove = engine.state().mode === 'dollhouse';
     engine.goToRoom(id);
-    if (fromAbove) ui.showHint(touch ? 'Drag to look around. Tap the floor to walk.' : 'Drag to look around. Click the floor to walk.', 7000);
+    if (fromAbove) ui.showHint(touch ? S.insideTouch : S.insideMouse, 7000);
   }
 
   function changeTime(v, tell = true) {
@@ -254,8 +255,8 @@ export function mountViewer(el, { startRoom, loader = defaultLoader } = {}) {
       engine = null;
       ui = null;
       await showFallback(error.webgl
-        ? 'This browser cannot show the 3D model, so here is the plan of the apartment.'
-        : 'The 3D model did not open, so here is the plan of the apartment.', !error.webgl);
+        ? S.noWebGL
+        : S.loadFailed, !error.webgl);
     }
   }
 

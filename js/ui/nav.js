@@ -1,5 +1,6 @@
 // Bar, menu, progress hairline, settling-in motion. Routing is in views.js.
 import { onView } from './views.js';
+import { S } from './strings.js';
 
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,7 +43,7 @@ export function initNav() {
   const setMenu = (open) => {
     menu.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Close' : 'Menu';
+    button.textContent = open ? S.close : S.menu;
     document.body.classList.toggle('is-locked', open);
     behind.forEach((n) => { n.inert = open; });
     update();

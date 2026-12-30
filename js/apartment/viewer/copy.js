@@ -1,24 +1,12 @@
-// The viewer's own words. Room names, areas and hotspot texts come from the
-// ApartmentModel; these are the one-line captions of the guided tour.
+// How the viewer writes measures. Its words are in ../strings.js, room names and hotspot texts come with the
+// ApartmentModel. Numbers follow the language of the page.
+import { S } from '../strings.js';
 
-export const NOTE = 'Design preview. Furniture and view are illustrative.';
+const fixed = (n, digits) => n.toLocaleString(document.documentElement.lang || 'en', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-export const ROOM_LINES = {
-  living: 'The largest room, with its own door to the balcony and the hills beyond.',
-  kitchen: 'Cooking happens here, with the balcony one step away.',
-  niche: 'A small alcove that opens straight off the kitchen.',
-  wc: 'A separate guest WC, close to the front door.',
-  bed1: 'A west-facing bedroom, so the last light of the day comes in here.',
-  bed2: 'The larger bedroom, at the far end of the hall beside the bathroom.',
-  bath: 'The main bathroom, next door to bedroom two.',
-  hall: 'The hall joins both bedrooms and the bathroom.',
-  entry: 'You arrive here, with every room a few steps away.',
-  balcony: 'Shared by the living room and the kitchen, and turned towards the hills.',
-};
-
-export const formatArea = (a) => (Number.isFinite(a) ? `${a.toFixed(1)} m²` : '');
+export const formatArea = (a) => (Number.isFinite(a) ? S.area(fixed(a, 1)) : '');
 
 export function formatLength(m) {
   const inches = Math.round(m / 0.0254);
-  return { metric: `${m.toFixed(2)} m`, imperial: `${Math.floor(inches / 12)} ft ${inches % 12} in` };
+  return { metric: S.metric(fixed(m, 2)), imperial: S.imperial(Math.floor(inches / 12), inches % 12) };
 }

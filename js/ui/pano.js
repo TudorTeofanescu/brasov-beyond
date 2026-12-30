@@ -4,14 +4,12 @@
 import { panoRooms } from '../../data/content.js';
 import { el } from './dom.js';
 import { manifest } from './manifest.js';
-
-const READY = 'Look around in 360°';
-const TO_COME = '360° view to come';
+import { S } from './strings.js';
 
 /** A control in its placeholder state. */
 export function panoButton(id, title) {
-  const b = el('button', { className: 'btn btn--pano', type: 'button', disabled: true, textContent: TO_COME });
-  b.setAttribute('aria-label', `${TO_COME}: ${title}`);
+  const b = el('button', { className: 'btn btn--pano', type: 'button', disabled: true, textContent: S.panoToCome });
+  b.setAttribute('aria-label', S.panoToComeNamed(title));
   b.dataset.pano = id;
   b.dataset.title = title;
   return b;
@@ -27,11 +25,11 @@ function strip(files) {
   if (ready.length) {
     box.append(el('div', { className: 'rooms__ready' }, ...ready.map((r) => {
       const b = panoButton(r.id, r.title);
-      b.dataset.label = `${r.title} in 360°`;
+      b.dataset.label = S.panoShort(r.title);
       return b;
     })));
   }
-  if (waiting.length) box.append(el('p', { textContent: `360° views to come: ${waiting.map((r) => r.title).join(', ')}` }));
+  if (waiting.length) box.append(el('p', { textContent: S.panoWaiting(waiting.map((r) => r.title).join(', ')) }));
 }
 
 export async function initPanos() {
@@ -51,9 +49,8 @@ export async function initPanos() {
   strip(files);
   section.querySelectorAll('[data-pano]').forEach((b) => {
     if (!files.has(`panos/${b.dataset.pano}.jpg`)) return;
-    const label = b.dataset.label || READY;
     b.disabled = false;
-    b.textContent = label;
-    b.setAttribute('aria-label', b.dataset.label || `${label}: ${b.dataset.title}`);
+    b.textContent = b.dataset.label || S.panoReady;
+    b.setAttribute('aria-label', b.dataset.label || S.panoReadyNamed(b.dataset.title));
   });
 }

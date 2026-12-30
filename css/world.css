@@ -299,3 +299,4 @@
 @media (prefers-reduced-motion: reduce) {
   .world *, .world *::before { transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+:lang(ro) .world__stage.is-fetching::before { content: "Desenăm străzile"; }

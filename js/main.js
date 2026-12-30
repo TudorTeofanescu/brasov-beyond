@@ -2,6 +2,7 @@
 // and their sections are listed in data/content.js), wires the interface, then mounts each 3D
 // feature when its section comes within 600px. A feature that is missing or
 // fails leaves the designed fallback in place.
+import './ui/lang.js';
 import { render } from './ui/render.js';
 import { initViews, scrollToSection } from './ui/views.js';
 import { initNav } from './ui/nav.js';

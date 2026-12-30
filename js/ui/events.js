@@ -1,13 +1,18 @@
 // What's On: the programme, month by month, from data/events.js.
 import { el } from './dom.js';
+import { LANG, LOCALE } from './site.js';
+import { S } from './strings.js';
 
 const $ = (id) => document.getElementById(id);
 const day = (iso) => new Date(`${iso}T12:00:00Z`);
-const fmt = (iso, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...opts }).format(day(iso));
+const fmt = (iso, opts) => new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', ...opts }).format(day(iso));
 const isDay = (s) => /^\d{4}-\d\d-\d\d$/.test(s || '');
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+// Month names as `when` writes them. Romanian "mai" (May) is also the word for
+// "more", so there it counts only beside a day or a year.
+const MONTHS = Array.from({ length: 12 }, (_, i) => fmt(`2026-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' }).toLowerCase())
+  .map((name) => (LANG === 'ro' && name === 'mai' ? /\d mai\b|\bmai(?= 20\d\d)/ : new RegExp(`\\b${name}\\b`)));
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
-const label = (s) => String(s || 'event').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const label = (s) => S.kind(s || 'event');
 
 /** 'YYYY-MM' the event is listed under, or '' when nobody knows yet. */
 function monthOf(e, now) {
@@ -15,8 +20,9 @@ function monthOf(e, now) {
   if (!m) {
     const words = String(e.when || '').toLowerCase();
     const year = /\b20\d\d\b/.exec(words)?.[0];
-    const i = MONTHS.findIndex((name) => new RegExp(`\\b${name}\\b`).test(words));
+    const i = MONTHS.findIndex((name) => name.test(words));
     m = year && i >= 0 ? `${year}-${String(i + 1).padStart(2, '0')}` : '';
+    if (m && m < now.slice(0, 7)) return ''; // the text names a past edition: the next date is not known
   }
   return m && m < now.slice(0, 7) ? now.slice(0, 7) : m; // already running: list it now
 }
@@ -30,37 +36,37 @@ function isPast(e, now) {
 /** The dates in words, for the request and the door on the home view. */
 function inWords(e) {
   if (e.when) return e.when;
-  if (!isDay(e.start)) return 'date to be announced';
+  if (!isDay(e.start)) return S.dateOpenInline;
   const long = { day: 'numeric', month: 'long', year: 'numeric' };
-  return e.end && e.end !== e.start ? `${fmt(e.start, long)} to ${fmt(e.end, long)}` : fmt(e.start, long);
+  return e.end && e.end !== e.start ? S.range(fmt(e.start, long), fmt(e.end, long)) : fmt(e.start, long);
 }
 
 function dates(e, now) {
   if (!e.dateConfirmed || !isDay(e.start)) {
-    return el('div', { className: 'ev__date ev__date--open' }, el('span', { textContent: 'Date to be announced' }), e.when ? el('small', { textContent: e.when }) : '');
+    return el('div', { className: 'ev__date ev__date--open' }, el('span', { textContent: S.dateOpen }), e.when ? el('small', { textContent: e.when }) : '');
   }
   const end = isDay(e.end) && e.end !== e.start ? e.end : null;
   const d = (iso) => String(Number(iso.slice(8)));
   const sameMonth = end && end.slice(0, 7) === e.start.slice(0, 7);
   const week = (iso) => fmt(iso, { weekday: 'short' });
   const running = end && e.start.slice(0, 7) < now.slice(0, 7);
-  const small = running ? `until ${fmt(end, { day: 'numeric', month: 'long' })}` : !end ? fmt(e.start, { weekday: 'long' }) : sameMonth ? `${week(e.start)} to ${week(end)}` : `${fmt(e.start, { month: 'short' })}, until ${fmt(end, { day: 'numeric', month: 'long' })}`;
+  const small = running ? S.until(fmt(end, { day: 'numeric', month: 'long' })) : !end ? fmt(e.start, { weekday: 'long' }) : sameMonth ? S.weekdays(week(e.start), week(end)) : S.monthUntil(fmt(e.start, { month: 'short' }), fmt(end, { day: 'numeric', month: 'long' }));
   return el('div', { className: 'ev__date' },
-    el('span', { className: 'ev__num', 'aria-hidden': 'true', textContent: running ? 'Now' : sameMonth ? `${d(e.start)}–${d(end)}` : d(e.start) }),
+    el('span', { className: 'ev__num', 'aria-hidden': 'true', textContent: running ? S.now : sameMonth ? `${d(e.start)}–${d(end)}` : d(e.start) }),
     el('small', { 'aria-hidden': 'true', textContent: small }),
     el('span', { className: 'sr', textContent: inWords({ ...e, when: '' }) }));
 }
 
 function official(url, title) {
   if (!/^https?:\/\//.test(url || '')) return '';
-  return el('a', { className: 'ev__link', href: url, target: '_blank', rel: 'noopener', 'aria-label': `Official page: ${title} (opens a new tab)`, textContent: 'Official page' });
+  return el('a', { className: 'ev__link', href: url, target: '_blank', rel: 'noopener', 'aria-label': S.officialNamed(title), textContent: S.official });
 }
 
 function row(e, now) {
-  const stay = el('button', { className: 'ev__stay', type: 'button' }, el('span', { textContent: 'Add to my request' }));
-  stay.setAttribute('aria-label', `Add to my request: ${e.title}`);
+  const stay = el('button', { className: 'ev__stay', type: 'button' }, el('span', { textContent: S.add }));
+  stay.setAttribute('aria-label', S.addNamed(e.title));
   stay.addEventListener('click', () => {
-    dispatchEvent(new CustomEvent('c11:request-stay', { detail: { interest: 'An event', note: `I am interested in ${e.title} (${inWords(e)}).` } }));
+    dispatchEvent(new CustomEvent('c11:request-stay', { detail: { interest: 'event', note: S.noteEvent(e.title, inWords(e)) } }));
   });
   const place = [e.venue, e.area].filter((x, i, all) => x && all.indexOf(x) === i && !(i && all[0]?.includes(x))).join(', ');
   const node = el('li', { className: 'ev' },
@@ -73,20 +79,20 @@ function row(e, now) {
 
 function month(key, list, now) {
   const head = key
-    ? [document.createTextNode(fmt(`${key}-01`, { month: 'long' })), el('span', { textContent: ` ${key.slice(0, 4)}` })]
-    : ['Later'];
+    ? [document.createTextNode(fmt(`${key}-01`, { month: 'long' }).replace(/^./, (c) => c.toUpperCase())), el('span', { textContent: ` ${key.slice(0, 4)}` })]
+    : [S.later];
   return el('section', { className: 'month' }, el('h3', { className: 'month__name' }, ...head), el('ol', { className: 'month__list' }, ...list.map((e) => row(e, now))));
 }
 
 function filters(kinds, root) {
-  const bar = el('div', { className: 'kinds', role: 'group', 'aria-label': 'Show' });
+  const bar = el('div', { className: 'kinds', role: 'group', 'aria-label': S.show });
   const pick = (kind) => {
     bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
     root.querySelectorAll('.ev').forEach((n) => { n.hidden = Boolean(kind) && n.dataset.kind !== kind; });
     root.querySelectorAll('.month').forEach((m) => { m.hidden = !m.querySelector('.ev:not([hidden])'); });
   };
   for (const kind of ['', ...kinds]) {
-    const b = el('button', { type: 'button', textContent: kind ? label(kind) : 'Everything' });
+    const b = el('button', { type: 'button', textContent: kind ? label(kind) : S.everything });
     b.dataset.kind = kind;
     b.setAttribute('aria-pressed', String(!kind));
     b.addEventListener('click', () => pick(kind));
@@ -115,10 +121,10 @@ export async function initEvents() {
     $('programme').replaceChildren(
       ...(kinds.length > 1 ? [filters(kinds, months)] : []),
       months,
-      el('p', { className: 'programme__note', textContent: `${checked ? `Checked on ${checked}. ` : ''}Dates can change; confirm on the official page.` }),
+      el('p', { className: 'programme__note', textContent: `${checked ? S.checked(checked) : ''}${S.canChange}` }),
     );
     const next = [...events].filter((e) => e.dateConfirmed && isDay(e.start)).sort((a, b) => a.start.localeCompare(b.start))[0];
-    if (next) $('door-next').textContent = `Next: ${next.title}, ${inWords(next)}`;
+    if (next) $('door-next').textContent = S.next(next.title, inWords(next));
   }
 
   if (recurring.length) {

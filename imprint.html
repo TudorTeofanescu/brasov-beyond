@@ -7,6 +7,9 @@
 <meta name="description" content="Brașov &amp; Beyond is a personal, non-commercial pilot project by a private individual in Brașov.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://brasov-beyond.vercel.app/imprint">
+<link rel="alternate" hreflang="en" href="https://brasov-beyond.vercel.app/imprint">
+<link rel="alternate" hreflang="ro" href="https://brasov-beyond.vercel.app/ro/imprint">
+<link rel="alternate" hreflang="x-default" href="https://brasov-beyond.vercel.app/imprint">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230d1513' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23d8a548' d='M7 5h7v22H7zM18 5h7v22h-7z'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0d1513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Instrument+Sans:wght@400..600&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/sections.css">
+<script type="module" src="js/ui/lang.js"></script>
 <script defer src="js/analytics.js"></script>
 </head>
 <body>
@@ -21,7 +25,8 @@
 <header class="bar bar--plain is-solid">
   <a class="bar__mark" href="./">Brașov <span>&amp;</span> Beyond</a>
   <nav class="bar__links" aria-label="Sections"><a href="stays.html">Stays</a><a href="city.html">The City</a><a href="whats-on.html">What’s On</a></nav>
-  <a class="btn btn--solid bar__cta" href="./#request">Send a request</a>
+  <div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="ro/imprint.html" data-lang="ro" lang="ro" hreflang="ro" aria-label="RO, Română">RO</a></div>
+  <a class="btn btn--solid bar__cta" href="./#request"><span class="bar__long">Send a request</span><span class="bar__short">Request</span></a>
 </header>
 <main class="page wrap" id="content">
   <h1>About this project</h1>
@@ -61,7 +66,7 @@
 <footer class="foot">
   <div class="wrap">
     <p class="foot__name">Brașov <span>&amp;</span> Beyond</p>
-    <nav aria-label="Footer"><div><a href="stays.html">Stays</a><a href="city.html">The City</a><a href="whats-on.html">What’s On</a></div><div><a href="./#host">How it works</a><a href="./#request">Send a request</a></div><div><a href="imprint.html">About this project</a><a href="privacy.html">Privacy</a><a href="cookies.html">Cookies</a><a href="credits.html">Credits</a></div></nav>
+    <nav aria-label="Footer"><div><a href="stays.html">Stays</a><a href="city.html">The City</a><a href="whats-on.html">What’s On</a></div><div><a href="./#host">How it works</a><a href="./#request">Send a request</a></div><div><a href="imprint.html">About this project</a><a href="privacy.html">Privacy</a><a href="cookies.html">Cookies</a><a href="credits.html">Credits</a></div><div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="ro/imprint.html" data-lang="ro" lang="ro" hreflang="ro" aria-label="RO, Română">RO</a></div></nav>
     <p class="foot__note">A personal pilot project. The apartment is not yet renovated, registered or bookable. Nothing here is a real offer, and there are no prices. Pictures and 3D are design previews; furniture and view are illustrative.</p>
   </div>
 </footer>

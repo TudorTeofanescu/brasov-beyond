@@ -3,6 +3,8 @@
 import { rooms, homes, experiences, seasons, interests, views, sectionLabels } from '../../data/content.js';
 import { el } from './dom.js';
 import { panoButton } from './pano.js';
+import { HOME } from './site.js';
+import { S } from './strings.js';
 
 // Placeholder pictures: flat walls and one light source, 800 x 560.
 const STUDIES = {
@@ -20,7 +22,7 @@ function room(r) {
   const frame = el('div', { className: 'room__frame' });
   const study = `<svg class="study" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${STUDIES[r.id] || ''}</svg>`;
   frame.innerHTML = `${study}<div class="room__evening" aria-hidden="true">${study}</div>`;
-  const times = ['Day', 'Evening'].map((t, i) => {
+  const times = [S.day, S.evening].map((t, i) => {
     const b = el('button', { type: 'button', textContent: t });
     b.setAttribute('aria-pressed', String(i === 0));
     b.dataset.roomTime = i;
@@ -28,7 +30,7 @@ function room(r) {
   });
   const time = el('div', { className: 'room__time' }, ...times);
   time.setAttribute('role', 'group');
-  time.setAttribute('aria-label', `${r.title}: day or evening picture`);
+  time.setAttribute('aria-label', S.dayOrEvening(r.title));
   frame.append(time);
   media.dataset.dayNote = r.slot;
   media.append(frame, el('figcaption', { textContent: r.slot }));
@@ -40,8 +42,8 @@ function room(r) {
     here.forEach((id) => plan.querySelector(`[data-room="${id}"]`)?.classList.add('is-here'));
     text.append(plan);
   }
-  const enter = el('button', { className: 'btn', type: 'button', textContent: 'Enter this room in 3D' });
-  enter.setAttribute('aria-label', `Enter this room in 3D: ${r.title}`);
+  const enter = el('button', { className: 'btn', type: 'button', textContent: S.enterRoom });
+  enter.setAttribute('aria-label', S.enterRoomNamed(r.title));
   enter.dataset.enter = r.id;
   text.append(
     el('h3', { textContent: r.title }),
@@ -53,13 +55,13 @@ function room(r) {
 }
 
 function experience(x) {
-  const add = el('button', { className: 'exp__add', type: 'button' }, el('span', { textContent: 'Add to my request' }));
+  const add = el('button', { className: 'exp__add', type: 'button' }, el('span', { textContent: S.add }));
   add.setAttribute('aria-pressed', 'false');
   add.setAttribute('aria-describedby', `exp-${x.id}`);
   add.dataset.interest = x.id;
   return el('li', { className: 'exp' },
     el('h3', { id: `exp-${x.id}`, textContent: x.title }),
-    el('div', { className: 'exp__copy' }, el('p', { textContent: x.copy }), el('p', { className: 'exp__ask' }, el('span', { textContent: 'Ask us to arrange it. ' }), x.ask)),
+    el('div', { className: 'exp__copy' }, el('p', { textContent: x.copy }), el('p', { className: 'exp__ask' }, el('span', { textContent: S.askLead }), x.ask)),
     el('div', { className: 'exp__side' }, el('span', { className: 'exp__season', textContent: x.season }), add));
 }
 
@@ -102,7 +104,7 @@ function navigation() {
   const link = (id, text, props = {}) => el('a', { href: `#${id}`, textContent: text, ...props });
   const viewLink = (v) => {
     // A real address, for new tabs and sharing; a plain click stays on this page (views.js).
-    const a = el('a', { href: `${v.id}.html`, textContent: v.title });
+    const a = el('a', { href: `${HOME}${v.id}.html`, textContent: v.title });
     a.dataset.viewLink = v.id;
     return a;
   };

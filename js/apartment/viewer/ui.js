@@ -1,7 +1,8 @@
 // The interface laid over the canvas. Real buttons, real text; it only calls
 // the actions it is given and is told what to show.
 
-import { NOTE, ROOM_LINES, formatArea, formatLength } from './copy.js';
+import { S } from '../strings.js';
+import { formatArea, formatLength } from './copy.js';
 import { createPlan } from './plan-svg.js';
 
 const ICONS = {
@@ -70,20 +71,20 @@ function roomList(rooms, onPick, onHover) {
 // ---- Poster: what is there before, and while, the 3D loads -------------------
 export function createPoster({ onEnter, onAbove }) {
   const bar = h('span', { class: 'v-load-bar' });
-  const status = h('p', { class: 'v-load-text' }, 'Preparing the rooms');
+  const status = h('p', { class: 'v-load-text' }, S.loading);
   const names = h('p', { class: 'v-poster-names', 'aria-hidden': 'true' });
-  for (const n of ['Living room', 'Kitchen', 'Bedroom one', 'Bedroom two', 'Balcony']) names.append(h('span', {}, n));
-  const enter = h('button', { type: 'button', class: 'v-cta v-cta--solid', onclick: onEnter }, 'Step inside');
-  const above = h('button', { type: 'button', class: 'v-cta', onclick: onAbove }, 'See it from above');
+  for (const n of S.posterRooms) names.append(h('span', {}, n));
+  const enter = h('button', { type: 'button', class: 'v-cta v-cta--solid', onclick: onEnter }, S.stepInside);
+  const above = h('button', { type: 'button', class: 'v-cta', onclick: onAbove }, S.seeFromAbove);
   const el = h('div', { class: 'v-poster' },
     names,
     h('div', { class: 'v-poster-actions' }, enter, above),
     h('div', { class: 'v-load' }, h('span', { class: 'v-load-track' }, bar), status),
-    h('p', { class: 'v-note' }, NOTE));
+    h('p', { class: 'v-note' }, S.note));
   return {
     el,
     progress(p) { bar.style.transform = `scaleX(${Math.max(0.02, Math.min(1, p))})`; },
-    waiting() { status.textContent = 'Opening the door'; },
+    waiting() { status.textContent = S.opening; },
     ready() { el.classList.add('is-ready'); status.textContent = ''; },
     hide() { el.classList.add('is-gone'); el.inert = true; },
   };
@@ -97,14 +98,14 @@ export function createFallback({ rooms, doors, message, onStay, onRetry }) {
   function select(id) {
     plan.setRoom(id);
     list.items.forEach((b, k) => b.setAttribute('aria-current', String(k === id)));
-    line.textContent = ROOM_LINES[id] || rooms.find((r) => r.id === id)?.name || message;
+    line.textContent = S.roomLines[id] || rooms.find((r) => r.id === id)?.name || message;
   }
   const el = h('div', { class: 'v-fallback' },
     h('div', { class: 'v-fallback-plan' }, plan.svg),
     h('div', { class: 'v-fallback-side' }, line, list.ul,
       h('div', { class: 'v-poster-actions' },
-        h('button', { type: 'button', class: 'v-cta v-cta--solid', onclick: onStay }, 'Send a request'),
-        onRetry ? h('button', { type: 'button', class: 'v-cta', onclick: onRetry }, 'Try again') : null)));
+        h('button', { type: 'button', class: 'v-cta v-cta--solid', onclick: onStay }, S.sendRequest),
+        onRetry ? h('button', { type: 'button', class: 'v-cta', onclick: onRetry }, S.tryAgain) : null)));
   return { el, select };
 }
 
@@ -116,73 +117,73 @@ export function createUI({ model, touch, actions }) {
 
   // Top left: rooms
   const list = roomList(rooms, (id) => { setRail(false); actions.room(id); }, actions.hoverRoom);
-  const railButton = button('Rooms', 'rooms', () => setRail(!rail.classList.contains('is-open')), { class: 'v-rail-toggle', 'aria-expanded': 'false' });
-  const rail = h('nav', { class: 'v-rail', 'aria-label': 'Rooms' }, railButton, h('div', { class: 'v-rail-panel' }, list.ul));
+  const railButton = button(S.rooms, 'rooms', () => setRail(!rail.classList.contains('is-open')), { class: 'v-rail-toggle', 'aria-expanded': 'false' });
+  const rail = h('nav', { class: 'v-rail', 'aria-label': S.rooms }, railButton, h('div', { class: 'v-rail-panel' }, list.ul));
   function setRail(open) {
     rail.classList.toggle('is-open', open);
     railButton.setAttribute('aria-expanded', String(open));
   }
 
   // Top right: tools
-  const day = button('Day', 'sun', () => actions.time(0), { 'aria-pressed': 'false' });
-  const evening = button('Evening', 'moon', () => actions.time(1), { 'aria-pressed': 'true' });
-  const measure = button('Measure', 'measure', () => actions.measure(), { 'aria-pressed': 'false', title: 'Measure' });
-  const help = button('Help', 'help', () => setHelp(true), { title: 'Help', class: 'v-btn--icon' });
-  const full = button('Fullscreen', 'full', () => actions.fullscreen(), { title: 'Fullscreen', class: 'v-btn--icon' });
-  const zoomIn = button('Zoom in', 'plus', () => actions.zoom(0.8), { title: 'Zoom in', class: 'v-btn--icon' });
-  const zoomOut = button('Zoom out', 'minus', () => actions.zoom(1.25), { title: 'Zoom out', class: 'v-btn--icon' });
-  const zoom = h('div', { class: 'v-group v-zoom', role: 'group', 'aria-label': 'Zoom' }, zoomIn, zoomOut);
+  const day = button(S.day, 'sun', () => actions.time(0), { 'aria-pressed': 'false' });
+  const evening = button(S.evening, 'moon', () => actions.time(1), { 'aria-pressed': 'true' });
+  const measure = button(S.measure, 'measure', () => actions.measure(), { 'aria-pressed': 'false', title: S.measure });
+  const help = button(S.help, 'help', () => setHelp(true), { title: S.help, class: 'v-btn--icon' });
+  const full = button(S.fullscreen, 'full', () => actions.fullscreen(), { title: S.fullscreen, class: 'v-btn--icon' });
+  const zoomIn = button(S.zoomIn, 'plus', () => actions.zoom(0.8), { title: S.zoomIn, class: 'v-btn--icon' });
+  const zoomOut = button(S.zoomOut, 'minus', () => actions.zoom(1.25), { title: S.zoomOut, class: 'v-btn--icon' });
+  const zoom = h('div', { class: 'v-group v-zoom', role: 'group', 'aria-label': S.zoom }, zoomIn, zoomOut);
   const tools = h('div', { class: 'v-tools' },
-    h('div', { class: 'v-group v-time', role: 'group', 'aria-label': 'Time of day' }, day, evening),
+    h('div', { class: 'v-group v-time', role: 'group', 'aria-label': S.timeOfDay }, day, evening),
     h('div', { class: 'v-group' }, measure, help, full),
     zoom);
 
   // Bottom left: ways to look, and the note
   const modes = {
-    dollhouse: button('From above', 'above', () => actions.mode('dollhouse'), { 'aria-pressed': 'true' }),
-    walk: button('Walk', 'walk', () => actions.mode('walk'), { 'aria-pressed': 'false' }),
-    tour: button('Guided tour', 'tour', () => actions.mode('tour'), { 'aria-pressed': 'false' }),
+    dollhouse: button(S.fromAbove, 'above', () => actions.mode('dollhouse'), { 'aria-pressed': 'true' }),
+    walk: button(S.walk, 'walk', () => actions.mode('walk'), { 'aria-pressed': 'false' }),
+    tour: button(S.guidedTour, 'tour', () => actions.mode('tour'), { 'aria-pressed': 'false' }),
   };
   if (!model.tour?.length) modes.tour.hidden = true;
   const base = h('div', { class: 'v-base' },
-    h('div', { class: 'v-group v-modes', role: 'group', 'aria-label': 'Ways to look around' }, ...Object.values(modes)),
-    h('p', { class: 'v-note' }, NOTE));
+    h('div', { class: 'v-group v-modes', role: 'group', 'aria-label': S.waysToLook }, ...Object.values(modes)),
+    h('p', { class: 'v-note' }, S.note));
 
   // Bottom right: map and the one call to action
   const plan = createPlan({ rooms, doors, onPick: (id) => actions.room(id) });
-  const mapToggle = button('Plan', 'rooms', () => setMap(map.classList.contains('is-closed')), { class: 'v-map-toggle', 'aria-expanded': 'true' });
+  const mapToggle = button(S.plan, 'rooms', () => setMap(map.classList.contains('is-closed')), { class: 'v-map-toggle', 'aria-expanded': 'true' });
   const map = h('div', { class: 'v-map' }, mapToggle, h('div', { class: 'v-map-plan' }, plan.svg));
   function setMap(open) {
     map.classList.toggle('is-closed', !open);
     mapToggle.setAttribute('aria-expanded', String(open));
   }
-  const stay = h('button', { type: 'button', class: 'v-cta v-cta--solid v-stay', onclick: () => actions.stay() }, 'Send a request');
+  const stay = h('button', { type: 'button', class: 'v-cta v-cta--solid v-stay', onclick: () => actions.stay() }, S.sendRequest);
   const corner = h('div', { class: 'v-corner' }, map, stay);
 
   // Bottom centre: tour caption, measuring, first hint
   const tourName = h('p', { class: 'v-tour-name' });
   const tourLine = h('p', { class: 'v-tour-line' });
-  const tourPlay = button('Pause', 'pause', () => actions.tourToggle(), { class: 'v-btn--icon', title: 'Pause or play' });
+  const tourPlay = button(S.pause, 'pause', () => actions.tourToggle(), { class: 'v-btn--icon', title: S.pauseOrPlay });
   const track = h('div', { class: 'v-tour-track', 'aria-hidden': 'true' });
   const segments = (model.tour || []).map(() => { const i = h('i'); track.append(h('span', {}, i)); return i; });
-  const tourPrev = button('Previous stop', 'prev', () => actions.tourStep(-1), { class: 'v-btn--icon', title: 'Previous' });
-  const tourNext = button('Next stop', 'next', () => actions.tourStep(1), { class: 'v-btn--icon', title: 'Next' });
-  const tourBox = h('section', { class: 'v-tour', 'aria-label': 'Guided tour', hidden: true },
+  const tourPrev = button(S.previousStop, 'prev', () => actions.tourStep(-1), { class: 'v-btn--icon', title: S.previous });
+  const tourNext = button(S.nextStop, 'next', () => actions.tourStep(1), { class: 'v-btn--icon', title: S.next });
+  const tourBox = h('section', { class: 'v-tour', 'aria-label': S.guidedTour, hidden: true },
     h('div', { class: 'v-tour-text' }, tourName, tourLine),
     h('div', { class: 'v-tour-controls' }, tourPrev, tourPlay, tourNext,
-      button('Leave the tour', 'close', () => actions.tourLeave(), { class: 'v-btn--icon', title: 'Leave the tour' })),
+      button(S.leaveTour, 'close', () => actions.tourLeave(), { class: 'v-btn--icon', title: S.leaveTour })),
     track);
   const measureText = h('p', { class: 'v-measure-text' });
-  const measureClear = h('button', { type: 'button', class: 'v-link', onclick: () => actions.measureClear() }, 'Clear');
+  const measureClear = h('button', { type: 'button', class: 'v-link', onclick: () => actions.measureClear() }, S.clear);
   const measureBox = h('div', { class: 'v-measure', hidden: true }, measureText, measureClear,
-    h('button', { type: 'button', class: 'v-link', onclick: () => actions.measure(false) }, 'Done'));
+    h('button', { type: 'button', class: 'v-link', onclick: () => actions.measure(false) }, S.done));
   const hint = h('p', { class: 'v-hint' });
   const centre = h('div', { class: 'v-centre' }, hint, measureBox, tourBox);
 
   // Hotspots and labels on the picture
   const marks = h('div', { class: 'v-marks' });
   const spots = (hotspots || []).map((s) => {
-    const el = h('button', { type: 'button', class: 'v-spot', 'aria-label': `${s.title}, ${nameOf(s.room)}`, hidden: true, onclick: () => openCard(s, el) }, h('span'));
+    const el = h('button', { type: 'button', class: 'v-spot', 'aria-label': S.spotLabel(s.title, nameOf(s.room)), hidden: true, onclick: () => openCard(s, el) }, h('span'));
     marks.append(el);
     return { data: s, el, shown: false, clear: true };
   });
@@ -198,8 +199,8 @@ export function createUI({ model, touch, actions }) {
   const cardTitle = h('h3', { class: 'v-card-title', tabindex: '-1' });
   const cardBody = h('p', { class: 'v-card-body' });
   const cardRoom = h('p', { class: 'v-card-room' });
-  const card = h('section', { class: 'v-card', 'aria-label': 'Detail', hidden: true },
-    button('Close', 'close', () => closeCard(true), { class: 'v-btn--icon v-card-close', title: 'Close' }), cardRoom, cardTitle, cardBody);
+  const card = h('section', { class: 'v-card', 'aria-label': S.detail, hidden: true },
+    button(S.close, 'close', () => closeCard(true), { class: 'v-btn--icon v-card-close', title: S.close }), cardRoom, cardTitle, cardBody);
   let cardFrom = null;
   function openCard(s, from) {
     cardFrom?.classList.remove('is-open');
@@ -223,14 +224,12 @@ export function createUI({ model, touch, actions }) {
   }
 
   // Help
-  const rows = touch
-    ? [['Swipe sideways', 'Turn the model, or look around a room'], ['Pinch', 'Zoom, from above'], ['Tap a room', 'Go inside'], ['Tap the floor', 'Walk there'], ['Brass dots', 'Read about a detail']]
-    : [['Drag', 'Turn the model, or look around a room'], ['Click a room', 'Go inside'], ['Click the floor', 'Walk there'], ['W A S D', 'Walk; hold Shift to hurry'], ['Arrow keys', 'Walk and turn'], ['Ctrl or ⌘ + scroll', 'Zoom, from above'], ['Esc', 'Back to the view from above'], ['Brass dots', 'Read about a detail']];
+  const rows = touch ? S.helpTouch : S.helpMouse;
   const dl = h('dl', { class: 'v-help-list' });
   rows.forEach(([k, v]) => dl.append(h('div', {}, h('dt', {}, k), h('dd', {}, v))));
-  const helpClose = button('Close help', 'close', () => setHelp(false), { class: 'v-btn--icon v-card-close', title: 'Close' });
-  const helpBox = h('div', { class: 'v-help', role: 'dialog', 'aria-label': 'How to look around', hidden: true },
-    h('div', { class: 'v-help-panel' }, helpClose, h('h3', { class: 'v-card-title' }, 'How to look around'), dl));
+  const helpClose = button(S.closeHelp, 'close', () => setHelp(false), { class: 'v-btn--icon v-card-close', title: S.close });
+  const helpBox = h('div', { class: 'v-help', role: 'dialog', 'aria-label': S.helpTitle, hidden: true },
+    h('div', { class: 'v-help-panel' }, helpClose, h('h3', { class: 'v-card-title' }, S.helpTitle), dl));
   helpBox.addEventListener('click', (e) => { if (e.target === helpBox) setHelp(false); });
   helpBox.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); helpClose.focus(); } });
   function setHelp(open) {
@@ -275,7 +274,7 @@ export function createUI({ model, touch, actions }) {
       plan.setRoom(id);
       list.items.forEach((b, k) => b.setAttribute('aria-current', String(k === id)));
       const name = nameOf(id);
-      railButton.querySelector('.v-btn-label').textContent = name || 'Rooms';
+      railButton.querySelector('.v-btn-label').textContent = name || S.rooms;
       if (name && name !== announced) { live.textContent = name; announced = name; }
       if (!card.hidden && mode === 'walk') closeCard(false);
     },
@@ -286,8 +285,8 @@ export function createUI({ model, touch, actions }) {
     setTour(state, stop) {
       const name = nameOf(stop.room);
       tourName.textContent = name;
-      tourLine.textContent = stop.caption || stop.line || ROOM_LINES[stop.room] || '';
-      setButton(tourPlay, state.playing ? 'Pause' : 'Play', state.playing ? 'pause' : 'play');
+      tourLine.textContent = stop.caption || stop.line || S.roomLines[stop.room] || '';
+      setButton(tourPlay, state.playing ? S.pause : S.play, state.playing ? 'pause' : 'play');
       tourPrev.disabled = state.index === 0;
       tourNext.disabled = state.index === state.count - 1;
     },
@@ -300,18 +299,18 @@ export function createUI({ model, touch, actions }) {
     setMeasuring(v) {
       measure.setAttribute('aria-pressed', String(v));
       measureBox.hidden = !v;
-      if (v) { hideHint(); measureText.textContent = touch ? 'Tap two points to measure between them.' : 'Click two points to measure between them.'; }
+      if (v) { hideHint(); measureText.textContent = touch ? S.measureTouch : S.measureMouse; }
     },
     setMeasure({ points, distance, missed }) {
-      if (missed) { measureText.textContent = 'Nothing to measure there. Pick a wall, the floor or a piece of furniture.'; return; }
+      if (missed) { measureText.textContent = S.measureMissed; return; }
       measureClear.disabled = !points;
       if (points === 2) {
         const l = formatLength(distance);
         measureText.textContent = `${l.metric}  (${l.imperial})`;
         measureLabel.textContent = l.metric;
-      } else measureText.textContent = points ? 'Now the second point.' : touch ? 'Tap two points to measure between them.' : 'Click two points to measure between them.';
+      } else measureText.textContent = points ? S.measureSecond : touch ? S.measureTouch : S.measureMouse;
     },
-    setFullscreen(on) { setButton(full, on ? 'Leave fullscreen' : 'Fullscreen', on ? 'exitFull' : 'full'); full.title = on ? 'Leave fullscreen' : 'Fullscreen'; },
+    setFullscreen(on) { setButton(full, on ? S.leaveFullscreen : S.fullscreen, on ? 'exitFull' : 'full'); full.title = on ? S.leaveFullscreen : S.fullscreen; },
     hideFullscreen() { full.hidden = true; },
     dispose() { clearTimeout(hintTimer); },
   };

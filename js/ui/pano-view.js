@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { panoLook, PANO_NOTE } from '../../data/content.js';
 import { el } from './dom.js';
+import { asset } from './site.js';
+import { S } from './strings.js';
 
 const FOV = { min: 35, max: 95 };
 const EDGE = 85;        // the view never tilts past this, so the poles stay out of the middle
@@ -17,7 +19,7 @@ export function openPano({ id, title, opener }) {
   if (open) return;
   open = true;
 
-  const src = `media/panos/${id}.jpg`;
+  const src = asset(`media/panos/${id}.jpg`);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
   const stop = new AbortController();
@@ -25,17 +27,17 @@ export function openPano({ id, title, opener }) {
 
   const stage = el('div', { className: 'pano__stage', tabIndex: 0 });
   stage.setAttribute('role', 'img');
-  stage.setAttribute('aria-label', `${title}, 360° view. Arrow keys look around, plus and minus zoom.`);
-  const status = el('p', { className: 'pano__status', textContent: 'Opening the room' });
+  stage.setAttribute('aria-label', S.panoStage(title));
+  const status = el('p', { className: 'pano__status', textContent: S.panoOpening });
   status.setAttribute('role', 'status');
-  const close = el('button', { className: 'btn pano__close', type: 'button', textContent: 'Close' });
-  close.setAttribute('aria-label', 'Close the 360° view');
+  const close = el('button', { className: 'btn pano__close', type: 'button', textContent: S.close });
+  close.setAttribute('aria-label', S.panoClose);
   const heading = el('h2', { id: 'pano-title', textContent: title });
   const dialog = el('dialog', { className: 'pano' }, stage, status,
     el('div', { className: 'pano__top' }, heading, close),
     el('div', { className: 'pano__foot' },
       el('p', { textContent: PANO_NOTE }),
-      el('p', { className: 'pano__hint', textContent: touch ? 'Drag to look, pinch to zoom' : 'Drag to look, scroll to zoom' })));
+      el('p', { className: 'pano__hint', textContent: touch ? S.panoHintTouch : S.panoHintMouse })));
   dialog.setAttribute('aria-labelledby', 'pano-title');
 
   let renderer; let texture; let geometry; let material; let resize;
@@ -160,7 +162,7 @@ export function openPano({ id, title, opener }) {
     img.src = src;
     img.alt = '';
     stage.replaceChildren(img);
-    dialog.querySelector('.pano__hint').textContent = 'This browser cannot turn the view, so here is the whole picture laid flat';
+    dialog.querySelector('.pano__hint').textContent = S.panoFlat;
   };
 
   try {
@@ -225,6 +227,6 @@ export function openPano({ id, title, opener }) {
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }, undefined, () => {
-    if (!stop.signal.aborted) status.textContent = 'This view could not be loaded. Please close it and try again.';
+    if (!stop.signal.aborted) status.textContent = S.panoFailed;
   });
 }
