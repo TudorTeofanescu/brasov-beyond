@@ -324,16 +324,76 @@ export function buildDressing({ low, uniforms, home = [45.63656, 25.61008] }) {
   lift(at(45.63895, 25.59319), at(45.6356, 25.59693), 2, 0.006, 0.03, 0.01, 0, false);
   lift(at(45.5912, 25.5543), at(45.5745, 25.5645), low ? 6 : 12, 0.013, 0.012, 0, 7);
 
-  // --- the letters on Tampa
+  // --- the letters on Tampa: one white panel per letter, standing on posts on the slope above the old town
   {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
-    const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.font = '700 78px "Instrument Sans", Arial, sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BRAȘOV', 256, 44, 480);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.04), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.2 }));
-    sign.position.copy(at(45.6375, 25.5968)); sign.position.y += 0.075;
-    sign.rotation.y = Math.PI - Math.PI * 0.2; // faces the old town, to the north-west
-    g.add(sign);
+    const turn = Math.PI - Math.PI * 0.2, ax = Math.cos(turn), az = -Math.sin(turn); // faces the old town, to the north-west
+    const mid = at(45.6375, 25.5968), H = 0.11, W = 0.085, GAP = 0.006, text = 'BRAȘOV';
+    const white = new THREE.MeshBasicMaterial({ color: 0xf6f3ec, side: THREE.DoubleSide });
+    const post = new THREE.MeshBasicMaterial({ color: 0x8b8f8c });
+    [...text].forEach((ch, i) => {
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160;
+      const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.font = '900 150px "Instrument Sans", Arial, sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(ch, 64, 126, 122);
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const m = white.clone(); m.map = tex; m.alphaTest = 0.35; m.transparent = false;
+      const off = (i - (text.length - 1) / 2) * (W + GAP), x = mid.x + ax * off, z = mid.z + az * off;
+      const y = groundY(x, z) + 0.035 + noise(i * 3.1, 7) * 0.01; // each letter sits at its own height, as on a hillside
+      const letter = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m);
+      letter.position.set(x, y + H / 2, z); letter.rotation.y = turn; g.add(letter);
+      for (const k of [-0.3, 0.3]) { // two posts behind each letter
+        const px = x + ax * W * k - Math.sin(turn) * 0.004, pz = z + az * W * k - Math.cos(turn) * 0.004, gy = groundY(px, pz), h = y + H * 0.7 - gy;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, h, 4), post); leg.position.set(px, gy + h / 2, pz); g.add(leg);
+      }
+    });
+  }
+
+  // --- the airport at Ghimbav: runway, apron, terminal, tower and one aircraft that keeps taking off
+  {
+    const [cx, cz] = project(45.70167, 25.52), head = 30 * Math.PI / 180, dx = Math.sin(head), dz = -Math.cos(head), nx = -dz, nz = dx; // runway 03/21
+    const LEN = 2.82, WID = 0.07, lay = (x, z, up) => groundY(x, z) + up;
+    const strip = (len, wid, side, along, color, up, opacity = 1) => {
+      const pos = [], idx = [], N = Math.max(2, Math.round(len / 0.06));
+      for (let i = 0; i <= N; i++) for (const e of [-1, 1]) {
+        const t = along + (i / N - 0.5) * len, x = cx + dx * t + nx * (side + e * wid / 2), z = cz + dz * t + nz * (side + e * wid / 2);
+        pos.push(x, lay(x, z, up), z); if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      g.add(m); return m;
+    };
+    strip(LEN, WID, 0, 0, 0x23282b, 0.010);                                   // runway
+    for (let i = -10; i <= 10; i++) strip(0.07, 0.008, 0, i * 0.125, 0xe9e6dc, 0.013); // centre line
+    for (const e of [-1, 1]) strip(0.05, WID * 0.7, 0, e * (LEN / 2 - 0.06), 0xe9e6dc, 0.013, 0.8); // thresholds
+    strip(0.5, 0.2, 0.2, 0, 0x30363a, 0.010);                                 // apron
+    strip(0.05, 0.1, 0.085, 0, 0x30363a, 0.010);                              // taxiway
+    const face = (w, h, d, color, side, along, emissive = 0) => {
+      const x = cx + dx * along + nx * side, z = cz + dz * along + nz * side;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: emissive ? 0xffc778 : 0, emissiveIntensity: emissive }));
+      m.position.set(x, groundY(x, z) + h / 2, z); m.rotation.y = Math.atan2(dx, dz); m.castShadow = true; g.add(m); return m;
+    };
+    face(0.09, 0.035, 0.34, 0xe8e4da, 0.36, 0);              // terminal
+    face(0.094, 0.014, 0.33, 0x9fc3d1, 0.357, 0, 0.35).position.y += 0.004; // its glass front
+    face(0.016, 0.1, 0.016, 0xd9d5cb, 0.34, 0.3);            // tower
+    face(0.03, 0.016, 0.03, 0x9fc3d1, 0.34, 0.3, 0.6).position.y += 0.095;  // tower cab
+    const lampGeo = new THREE.SphereGeometry(0.006, 6, 4), lampMat = new THREE.MeshBasicMaterial({ color: 0xffc766 });
+    for (let i = -11; i <= 11; i++) for (const e of [-1, 1]) { // edge lights
+      const t = i * 0.125, x = cx + dx * t + nx * e * (WID / 2 + 0.008), z = cz + dz * t + nz * e * (WID / 2 + 0.008);
+      const l = new THREE.Mesh(lampGeo, lampMat); l.position.set(x, lay(x, z, 0.014), z); g.add(l);
+    }
+    // the aircraft: body, wings, tail
+    const jet = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.12 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.11, 3, 8).rotateX(Math.PI / 2), skin);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.026), skin); wing.position.z = 0.005;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.003, 0.016), skin); tail.position.z = -0.058;
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.03, 0.02), new THREE.MeshStandardMaterial({ color: 0xd8a548, emissive: 0xd8a548, emissiveIntensity: 0.5 })); fin.position.set(0, 0.018, -0.058);
+    jet.add(body, wing, tail, fin); jet.scale.setScalar(1.35); g.add(jet);
+    animated.push((t) => {
+      const u = (t * 0.05) % 1, run = smooth(0, 0.45, u), climb = smooth(0.38, 1, u);
+      const along = -LEN / 2 + 0.15 + (u < 0.45 ? run * run * 1.9 : 1.9 + (u - 0.45) * 4.6), x = cx + dx * along, z = cz + dz * along;
+      jet.position.set(x, lay(cx + dx * Math.min(along, LEN / 2), cz + dz * Math.min(along, LEN / 2), 0.03) + climb * 0.75, z);
+      jet.rotation.set(0, Math.atan2(dx, dz), 0); jet.rotateX(-climb * (1 - climb) * 1.1 - (u > 0.4 ? 0.12 : 0));
+      jet.visible = u > 0.02 && u < 0.97;
+    });
   }
 
   const beacon = new THREE.Group(); g.add(beacon); // js/brasov/engine.js hides it at street level
